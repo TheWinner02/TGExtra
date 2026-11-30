@@ -61,9 +61,6 @@ class TLParser: NSObject {
         ])
     private static let vectorConstructor: Int32 = 481674261
 
-    private static let automaticScheduleStatusKey = "TGExtraAutomaticScheduleStatus"
-    private static let automaticScheduleRecentIdsKey = "TGExtraAutomaticScheduleRecentIds"
-
     @objc static func prepareDefaultSilent(_ data: NSData) -> NSData? {
         guard UserDefaults.standard.bool(forKey: "TGExtraDefaultSilentMessages"),
               data.length >= 8 else {
@@ -80,10 +77,6 @@ class TLParser: NSObject {
 
         let silentFlag: Int32 = 1 << 5
         guard flags & silentFlag == 0 else {
-            UserDefaults.standard.set(
-                "Invio già silenzioso (RPC \(functionId))",
-                forKey: "TGExtraDefaultSilentStatus"
-            )
             return data
         }
 
@@ -94,28 +87,7 @@ class TLParser: NSObject {
             withBytes: &updatedFlags,
             length: MemoryLayout<Int32>.size
         )
-        UserDefaults.standard.set(
-            "Invio silenzioso applicato (RPC \(functionId))",
-            forKey: "TGExtraDefaultSilentStatus"
-        )
         return result
-    }
-
-    private static func setAutomaticScheduleStatus(_ value: String) {
-        UserDefaults.standard.set(value, forKey: automaticScheduleStatusKey)
-    }
-
-    private static func recordAutomaticScheduleFunctionId(_ functionId: Int32) {
-        automaticScheduleQueue.sync {
-            var ids = UserDefaults.standard.array(forKey: automaticScheduleRecentIdsKey) as? [NSNumber] ?? []
-            if !ids.contains(where: { $0.int32Value == functionId }) {
-                ids.append(NSNumber(value: functionId))
-                if ids.count > 12 {
-                    ids.removeFirst(ids.count - 12)
-                }
-                UserDefaults.standard.set(ids, forKey: automaticScheduleRecentIdsKey)
-            }
-        }
     }
 
 	@objc static func handleResponse(_ data: NSData, functionID : NSNumber) -> NSData? {
@@ -565,27 +537,22 @@ class TLParser: NSObject {
         let reader = BufferReader(Buffer(nsData: data))
         guard reader.readInt32() == functionId, reader.readInt32() == flags,
               let peerKey = readRawPeerKey(reader) else {
-            setAutomaticScheduleStatus("Testo riconosciuto, lettura destinatario fallita")
             return nil
         }
 
         if flags & (1 << 0) != 0 && !skipRawReplyTo(reader) {
-            setAutomaticScheduleStatus("Testo riconosciuto, lettura risposta fallita")
             return nil
         }
 
         guard let message = parseString(reader), reader.readInt64() != nil else {
-            setAutomaticScheduleStatus("Testo riconosciuto, lettura messaggio fallita")
             return nil
         }
         if flags & (1 << 2) != 0 {
             guard let _: Api.ReplyMarkup = readObject(reader, as: Api.ReplyMarkup.self) else {
-                setAutomaticScheduleStatus("Testo riconosciuto, lettura tastiera fallita")
                 return nil
             }
         }
         if flags & (1 << 3) != 0 && !skipEntities(reader) {
-            setAutomaticScheduleStatus("Testo riconosciuto, lettura formattazione fallita")
             return nil
         }
 
@@ -595,11 +562,8 @@ class TLParser: NSObject {
                                           flags: flags,
                                           insertionOffset: reader.offset,
                                           scheduleDate: date) else {
-            setAutomaticScheduleStatus("Testo riconosciuto, modifica payload fallita")
             return nil
         }
-        let effectiveDelay = max(0, Int64(date) - Int64(Date().timeIntervalSince1970))
-        setAutomaticScheduleStatus("Testo programmato: ritardo effettivo \(effectiveDelay)s, data \(date)")
         return result
     }
 
@@ -629,7 +593,6 @@ class TLParser: NSObject {
         let trailingFieldsMask: Int32 = (1 << 13) | (1 << 17) | (1 << 18) |
                                               (1 << 21) | (1 << 22) | (1 << 24)
         guard flags & trailingFieldsMask == 0 else {
-            setAutomaticScheduleStatus("\(reason); fallback non sicuro per flags \(flags)")
             return nil
         }
 
@@ -639,11 +602,8 @@ class TLParser: NSObject {
                                           flags: flags,
                                           insertionOffset: UInt(data.length),
                                           scheduleDate: date) else {
-            setAutomaticScheduleStatus("\(reason); modifica finale fallita")
             return nil
         }
-        let effectiveDelay = max(0, Int64(date) - Int64(Date().timeIntervalSince1970))
-        setAutomaticScheduleStatus("Media programmato con fallback: ritardo effettivo \(effectiveDelay)s, data \(date)")
         return result
     }
 
@@ -652,7 +612,6 @@ class TLParser: NSObject {
 
         let reader = BufferReader(Buffer(nsData: data))
         guard let functionId = reader.readInt32() else { return data }
-        recordAutomaticScheduleFunctionId(functionId)
 
         if functionId == uploadSaveFilePart || functionId == uploadSaveBigFilePart {
             recordUploadPart(reader, isBig: functionId == uploadSaveBigFilePart)
@@ -665,17 +624,13 @@ class TLParser: NSObject {
             return data
         }
 
-        setAutomaticScheduleStatus("RPC riconosciuta: \(functionId)")
         guard let flags = reader.readInt32() else {
-            setAutomaticScheduleStatus("RPC riconosciuta, flags mancanti")
             return data
         }
         if flags & (1 << 10) != 0 {
-            setAutomaticScheduleStatus("Messaggio gia programmato da Telegram")
             return data
         }
         if flags & (1 << 17) != 0 {
-            setAutomaticScheduleStatus("Invio rapido escluso dalla programmazione")
             return data
         }
 
@@ -684,7 +639,6 @@ class TLParser: NSObject {
         }
 
         guard let peer: Api.InputPeer = readObject(reader, as: Api.InputPeer.self) else {
-            setAutomaticScheduleStatus("RPC riconosciuta, lettura destinatario fallita")
             return data
         }
 
@@ -773,8 +727,6 @@ class TLParser: NSObject {
             return data
         }
 
-        let effectiveDelay = max(0, Int64(date) - Int64(Date().timeIntervalSince1970))
-        setAutomaticScheduleStatus("Media programmato: ritardo effettivo \(effectiveDelay)s, data \(date)")
 
         if !usedFileIds.isEmpty {
             automaticScheduleQueue.sync {

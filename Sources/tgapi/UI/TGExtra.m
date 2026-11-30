@@ -9,6 +9,9 @@
 @interface TGExtra ()
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) NSString *cacheSize;
+@property (nonatomic, strong) UIImageView *headerIconView;
+@property (nonatomic, strong) UIImage *fallbackHeaderImage;
+@property (nonatomic) NSUInteger headerImageGeneration;
 @end
 
 @implementation TGExtra
@@ -32,6 +35,24 @@
 
 - (void)didChangeLanguage {
     [self.tableView reloadData];
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    NSUInteger generation = ++self.headerImageGeneration;
+    self.headerIconView.image = self.fallbackHeaderImage;
+    __weak TGExtra *weakSelf = self;
+    [TGExtraDeletedMessageCleaner loadAccountAvatarForUI:self completion:^(UIImage *image, __unused NSString *diagnostic) {
+        TGExtra *strongSelf = weakSelf;
+        if (!strongSelf || strongSelf.headerImageGeneration != generation) return;
+        strongSelf.headerIconView.image = image ?: strongSelf.fallbackHeaderImage;
+    }];
+}
+
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    ++self.headerImageGeneration;
+    [TGExtraDeletedMessageCleaner cancelAccountAvatarForUI:self];
 }
 
 - (void)didChangeFakeLocation {
@@ -92,11 +113,13 @@
 }
 
 - (void)setupIconAsHeader {
-    UIView *logoContainer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.frame.size.width, 100)];
+    UIView *logoContainer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.frame.size.width, 120)];
 
     // Logo Image
 	NSData *imageData = [[NSData alloc] initWithBase64EncodedString:TW02PNG options:NSDataBase64DecodingIgnoreUnknownCharacters];
     UIImageView *iconView = [[UIImageView alloc] initWithImage:[UIImage imageWithData:imageData]];
+    self.headerIconView = iconView;
+    self.fallbackHeaderImage = iconView.image;
     iconView.translatesAutoresizingMaskIntoConstraints = NO;
     iconView.layer.cornerRadius = 100 / 4;
 	iconView.userInteractionEnabled = YES;
@@ -106,7 +129,7 @@
     [logoContainer addSubview:iconView];
 
     [NSLayoutConstraint activateConstraints:@[
-        [iconView.centerYAnchor constraintEqualToAnchor:logoContainer.centerYAnchor],
+        [iconView.topAnchor constraintEqualToAnchor:logoContainer.topAnchor],
         [iconView.centerXAnchor constraintEqualToAnchor:logoContainer.centerXAnchor],
         [iconView.widthAnchor constraintEqualToConstant:100],
         [iconView.heightAnchor constraintEqualToConstant:100]
@@ -187,7 +210,7 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 		case READ_RECEIPT:
 		   return 2;
 		case MISC:
-		   return 10;
+		   return 12;
 		case FILE_FIXER:
 		   return 2;
 		case FAKE_LOCATION:
@@ -240,6 +263,7 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 		normalCell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"normalCell"];
 	}
 
+	normalCell.accessoryType = UITableViewCellAccessoryNone;
 	return normalCell;
 }
 
@@ -342,6 +366,7 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 		if (indexPath.row == 0) {
 			cell.textLabel.text = TGLoc(@"DISABLE_MESSAGE_READ_RECEIPT_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"DISABLE_MESSAGE_READ_RECEIPT_SUBTITLE");
+            cell.detailTextLabel.text = [cell.detailTextLabel.text stringByAppendingFormat:@"\n%@", TGLoc(@"MANUAL_READ_HINT")];
 		}
 		else if (indexPath.row == 1) {
 			cell.textLabel.text = TGLoc(@"DISABLE_STORY_READ_RECEIPT_TITLE");
@@ -365,6 +390,18 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 	}
 	else if (indexPath.section == 2) { // MISC
 		if (indexPath.row == 3) {
+			cell = [self normalCellFromTableView:tableView];
+			cell.textLabel.text = TGLoc(@"RETAINED_ARCHIVE_TITLE");
+			cell.detailTextLabel.text = TGLoc(@"RETAINED_ARCHIVE_SUBTITLE");
+			cell.imageView.image = [UIImage systemImageNamed:@"tray.full"];
+			cell.imageView.tintColor = UIColor.systemBlueColor;
+			cell.accessoryView = nil;
+			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+			cell.textLabel.numberOfLines = 0;
+			cell.detailTextLabel.numberOfLines = 0;
+			return cell;
+		}
+		if (indexPath.row == 4) {
 			cell = [self normalCellFromTableView:tableView];
 			cell.textLabel.text = TGLoc(@"CLEAR_RETAINED_MESSAGES_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"CLEAR_RETAINED_MESSAGES_SUBTITLE");
@@ -390,29 +427,33 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 			cell.textLabel.text = TGLoc(@"ANTI_REVOKE_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"ANTI_REVOKE_SUBTITLE");
 		}
-		else if (indexPath.row == 4) {
+		else if (indexPath.row == 5) {
 			cell.textLabel.text = TGLoc(@"ANTI_SELF_DESTRUCT_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"ANTI_SELF_DESTRUCT_SUBTITLE");
 		}
-		else if (indexPath.row == 5) {
+		else if (indexPath.row == 6) {
 			cell.textLabel.text = TGLoc(@"ANTI_SCREENSHOT_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"ANTI_SCREENSHOT_SUBTITLE");
 		}
-		else if (indexPath.row == 6) {
+		else if (indexPath.row == 7) {
 			cell.textLabel.text = TGLoc(@"CONFIRM_CALLS_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"CONFIRM_CALLS_SUBTITLE");
 		}
-		else if (indexPath.row == 7) {
+		else if (indexPath.row == 8) {
 			cell.textLabel.text = TGLoc(@"HIDE_STORIES_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"HIDE_STORIES_SUBTITLE");
 		}
-		else if (indexPath.row == 8) {
+		else if (indexPath.row == 9) {
 			cell.textLabel.text = TGLoc(@"AUTOMATIC_SCHEDULE_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"AUTOMATIC_SCHEDULE_SUBTITLE");
 		}
-		else if (indexPath.row == 9) {
+		else if (indexPath.row == 10) {
 			cell.textLabel.text = TGLoc(@"DEFAULT_SILENT_MESSAGES_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"DEFAULT_SILENT_MESSAGES_SUBTITLE");
+		}
+		else if (indexPath.row == 11) {
+			cell.textLabel.text = TGLoc(@"REVEAL_SPOILERS_TITLE");
+			cell.detailTextLabel.text = TGLoc(@"REVEAL_SPOILERS_SUBTITLE");
 		}
 
 		UISwitch *toggle = (UISwitch *)cell.accessoryView;
@@ -537,7 +578,7 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 	if (indexPath.section == 5) { // Language
 		cell = [self normalCellFromTableView:tableView];
 		if (indexPath.row == 0) {
-			cell.textLabel.text = @"Change Language";
+			cell.textLabel.text = TGLoc(@"LANGUAGE_CHANGE");
 			cell.detailTextLabel.text = @"";
 			cell.imageView.image = [UIImage systemImageNamed:@"globe"];
 			cell.imageView.tintColor = [self dynamicColorBW];
@@ -597,6 +638,30 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
 	if (indexPath.section == MISC && indexPath.row == 3) {
+		NSMutableDictionary *strings = [NSMutableDictionary dictionary];
+		NSDictionary *keys = @{@"title": @"RETAINED_ARCHIVE_TITLE", @"empty": @"RETAINED_ARCHIVE_EMPTY",
+			@"loading": @"RETAINED_ARCHIVE_LOADING", @"account": @"RETAINED_ARCHIVE_ACCOUNT",
+			@"unknown": @"RETAINED_ARCHIVE_UNKNOWN", @"chat": @"RETAINED_ARCHIVE_CHAT",
+			@"topic": @"RETAINED_ARCHIVE_TOPIC", @"count": @"RETAINED_ARCHIVE_COUNT",
+			@"missingCount": @"RETAINED_ARCHIVE_MISSING_COUNT", @"note": @"RETAINED_ARCHIVE_NOTE",
+			@"unavailable": @"RETAINED_ARCHIVE_UNAVAILABLE", @"text": @"RETAINED_ARCHIVE_TEXT",
+			@"photo": @"RETAINED_ARCHIVE_PHOTO", @"video": @"RETAINED_ARCHIVE_VIDEO",
+			@"audio": @"RETAINED_ARCHIVE_AUDIO", @"file": @"RETAINED_ARCHIVE_FILE",
+			@"contact": @"RETAINED_ARCHIVE_CONTACT", @"location": @"RETAINED_ARCHIVE_LOCATION",
+			@"poll": @"RETAINED_ARCHIVE_POLL", @"sticker": @"RETAINED_ARCHIVE_STICKER",
+			@"attachment": @"RETAINED_ARCHIVE_ATTACHMENT", @"showRecords": @"RETAINED_ARCHIVE_SHOW_RECORDS",
+			@"noReadable": @"RETAINED_ARCHIVE_NO_READABLE", @"hidden": @"RETAINED_ARCHIVE_HIDDEN",
+			@"registryOnly": @"RETAINED_ARCHIVE_REGISTRY_ONLY", @"countOne": @"RETAINED_ARCHIVE_COUNT_ONE",
+			@"missingCountOne": @"RETAINED_ARCHIVE_MISSING_COUNT_ONE", @"cleanChat": @"RETAINED_ARCHIVE_CLEAN_CHAT",
+			@"cleanConfirm": @"RETAINED_ARCHIVE_CLEAN_CONFIRM", @"cleanResult": @"RETAINED_ARCHIVE_CLEAN_RESULT",
+			@"cleanRemaining": @"RETAINED_ARCHIVE_CLEAN_REMAINING", @"cleanFailed": @"RETAINED_ARCHIVE_CLEAN_FAILED",
+			@"cleanUnknown": @"RETAINED_ARCHIVE_CLEAN_UNKNOWN", @"cleanEmpty": @"RETAINED_ARCHIVE_CLEAN_EMPTY",
+			@"ok": @"OK", @"cancel": @"CANCEL"};
+		for (NSString *key in keys) strings[key] = TGLoc(keys[key]);
+		[TGExtraRetainedArchiveController presentFromUI:self strings:strings];
+		return;
+	}
+	if (indexPath.section == MISC && indexPath.row == 4) {
 		[self clearRetainedMessages];
 		return;
 	}
@@ -656,8 +721,14 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 
     if (switchKey) {
         [[NSUserDefaults standardUserDefaults] setBool:sender.isOn forKey:switchKey];
+        if ([switchKey isEqualToString:kDisableMessageReadReceipt]) {
+            [TGExtraManualReadController refreshButtons];
+        }
         if ([switchKey isEqualToString:kHideStories]) {
             TGExtraRefreshStoryVisibility();
+        }
+        if ([switchKey isEqualToString:kRevealSpoilers]) {
+            [TGExtraSpoilerController refresh];
         }
     }
 }
@@ -696,12 +767,13 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
                 case 0: return kDisableAllAds;
                 case 1: return kDisableForwardRestriction;
                 case 2: return kAntiRevoke;
-                case 4: return kAntiSelfDestruct;
-                case 5: return kDisableScreenshotNotification;
-                case 6: return kConfirmCalls;
-                case 7: return kHideStories;
-                case 8: return kAutomaticSchedule;
-                case 9: return kDefaultSilentMessages;
+                case 5: return kAntiSelfDestruct;
+                case 6: return kDisableScreenshotNotification;
+                case 7: return kConfirmCalls;
+                case 8: return kHideStories;
+                case 9: return kAutomaticSchedule;
+                case 10: return kDefaultSilentMessages;
+                case 11: return kRevealSpoilers;
                 default: return nil;
             }
         case 3:
@@ -804,14 +876,7 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
                                                      handler:^(UIAlertAction *action) {
         NSString *uglyFixDirectory = [NSTemporaryDirectory() stringByAppendingPathComponent:@"TGExtraFileFixUsingSomeUglyHacks"];
 
-        NSError *error = nil;
-        [[NSFileManager defaultManager] removeItemAtPath:uglyFixDirectory error:&error];
-
-        if (error) {
-            NSLog(@"Failed to remove cache directory: %@", error.localizedDescription);
-        } else {
-            NSLog(@"Successfully cleared cache: %@", uglyFixDirectory);
-        }
+        [[NSFileManager defaultManager] removeItemAtPath:uglyFixDirectory error:nil];
 
 		self.cacheSize = @"Cleared";
 

@@ -2,6 +2,19 @@
 #import <UIKit/UIKit.h>
 #import "Logger/Logger.h"
 #import "Constants.h"
+#import "../tgapiC/include/Tweak.h"
+
+@interface TGExtraSpoilerController : NSObject
++ (void)updateNode:(NSObject *)node;
++ (void)refresh;
+@end
+
+@interface TGExtraManualReadController : NSObject
++ (void)updateForController:(UIViewController *)controller;
++ (void)hideForController:(UIViewController *)controller;
++ (void)refreshButtons;
++ (BOOL)queueRightItemsForNavigationItem:(UINavigationItem *)item proposedItems:(NSArray<UIBarButtonItem *> *)items;
+@end
 
 @interface TLParser : NSObject
 + (NSData *)handleResponse:(NSData *)data functionID:(NSNumber *)ios;
@@ -13,8 +26,11 @@
 @end
 
 @interface TGExtraDeletedMessageCleaner : NSObject
-+ (void)registerNode:(id)node;
++ (BOOL)registerNode:(id)node;
 + (void)bindUI:(UIViewController *)ui presenter:(UIViewController *)presenter;
++ (void)loadAccountAvatarForUI:(UIViewController *)ui completion:(void (^)(UIImage *image, NSString *diagnostic))completion;
++ (void)cancelAccountAvatarForUI:(UIViewController *)ui;
++ (NSString *)statusForUI:(UIViewController *)ui;
 + (void)recordIds:(NSArray<NSNumber *> *)ids channelId:(NSNumber *)channelId transport:(id)transport;
 + (void)clearForUI:(UIViewController *)ui completion:(void (^)(NSInteger removed, NSInteger unresolved, NSString *error))completion;
 @end
@@ -23,12 +39,23 @@
 + (BOOL)nodeIsAdvertisement:(id)node;
 @end
 
+@interface TGExtraRetainedArchiveController : NSObject
++ (void)presentFromUI:(UIViewController *)ui strings:(NSDictionary<NSString *, NSString *> *)strings;
+@end
+
 @interface TGExtraStoryFilter : NSObject
 + (BOOL)isStoryDecorationClass:(NSString *)name;
 @end
+#ifdef __cplusplus
+extern "C" {
+#endif
 void TGExtraRefreshStoryVisibility(void);
+#ifdef __cplusplus
+}
+#endif
 
 @interface MTRpcError : NSObject
+@property (nonatomic, readonly) int errorCode;
 - (id)initWithErrorCode:(int)code errorDescription:(id)desc;
 @end
 
@@ -42,6 +69,9 @@ void TGExtraRefreshStoryVisibility(void);
 @property (nonatomic, strong) NSData *payload;
 @property (nonatomic, copy) void (^completed)(id boxedResponse, MTRequestResponseInfo *info, MTRpcError *error);
 @property (nonatomic, strong, readonly) id (^responseParser)(NSData *);
+@property (nonatomic, strong, readonly) id internalId;
+@property (nonatomic) BOOL needsTimeoutTimer;
+- (void)setPayload:(NSData *)payload metadata:(id)metadata shortMetadata:(id)shortMetadata responseParser:(id (^)(NSData *))responseParser;
 @end
 
 // Function Handlers

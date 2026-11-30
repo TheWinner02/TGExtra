@@ -1,6 +1,7 @@
 import Foundation
 import Darwin
 import UIKit
+import ImageIO
 import ObjectiveC
 import Postbox
 import SwiftSignalKit
@@ -60,7 +61,7 @@ private enum NativeSendUICleanupResult {
     }
 }
 
-private func nativeStoredValue(named name: String, in object: Any) -> Any? {
+func nativeStoredValue(named name: String, in object: Any) -> Any? {
     var currentMirror: Mirror? = Mirror(reflecting: object)
     while let mirror = currentMirror {
         for child in mirror.children where child.label == name {
@@ -181,6 +182,18 @@ private final class RetainedAccountReference {
 }
 
 private var retainedAccountReferences: [RetainedAccountReference] = []
+private var retainedAccountPathKey: UInt8 = 0
+
+// Account objects own immutable database paths. Cache per object, not globally
+// by whichever account happened to be visible last.
+private func retainedAccountPath(_ account: Account) -> String? {
+    if let path = objc_getAssociatedObject(account, &retainedAccountPathKey) as? String { return path }
+    guard let network = nativeStoredValue(named: "network", in: account),
+          let path = nativeStoredValue(named: "basePath", in: network) as? String else { return nil }
+    registerRetainedAccount(account)
+    objc_setAssociatedObject(account, &retainedAccountPathKey, path, .OBJC_ASSOCIATION_COPY_NONATOMIC)
+    return path
+}
 
 private func registerRetainedAccount(_ account: Account) {
     retainedAccountReferences.removeAll { $0.account == nil }
@@ -225,21 +238,64 @@ private func retainedTransportMatches(_ lhs: AnyObject, _ rhs: AnyObject) -> Boo
     return leftContext === rightContext
 }
 
+// Each archive screen owns its read-only request; dismissal/refresh cancels it.
+final class RetainedArchiveLoad {
+    private var disposables: [Disposable] = []
+    private(set) var cancelled = false
+    func track(_ disposable: Disposable) {
+        if cancelled { disposable.dispose() } else { disposables.append(disposable) }
+    }
+    func cancel() {
+        cancelled = true
+        disposables.forEach { $0.dispose() }
+        disposables.removeAll()
+    }
+    deinit { disposables.forEach { $0.dispose() } }
+}
+
 @objc(TGExtraDeletedMessageCleaner)
 class TGExtraDeletedMessageCleaner: NSObject {
     private static let recordsKey = "TGExtraRetainedMessageRecords"
     private static var clearing = false
     private static var cleanupDisposable: Disposable?
     private static var uiAccountKey: UInt8 = 0
+    private static var uiAvatarLoadKey: UInt8 = 0
     // Full native IDs observed in chat, scoped by database, never by raw ID alone.
     private static var observedIds: [String: [String: MessageId]] = [:]
     private static var readStatus: [String: String] = [:]
+    private static var markerIndex = RetainedMessageIndex(records:
+        UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? [])
 
-    private struct ReflectedId {
-        let peer: Int64
-        let namespace: Int32
-        let id: Int32
-        var key: String { "\(peer):\(namespace):\(id)" }
+    private static func storeRecords(_ records: [[String: Any]]) {
+        precondition(Thread.isMainThread)
+        UserDefaults.standard.set(records, forKey: recordsKey)
+        markerIndex = RetainedMessageIndex(records: records)
+    }
+
+    private typealias ReflectedId = RetainedMessageIdentity
+
+    // Public native batch decoder: PeerId and MessageId are constructed inside
+    // Postbox, not across the layout-only stub's incompatible scalar ABI.
+    private static func decodedChannelIds(_ records: [[String: Any]]) -> [MessageId] {
+        let fields = records.compactMap { record -> ReflectedId? in
+            guard let channel = (record["channel"] as? NSNumber)?.int64Value,
+                  let id = (record["id"] as? NSNumber)?.int32Value else { return nil }
+            return ReflectedId.channel(channel, message: id)
+        }
+        guard !fields.isEmpty else { return [] }
+        let symbols = [
+            "$s7Postbox9MessageIdV19decodeArrayFromDataySayACG10Foundation0G0VFZ",
+            "$s7Postbox9MessageIdV19decodeArrayFromDataySayACG10Foundation4DataVFZ"
+        ]
+        for symbol in symbols {
+            guard dlsym(telegramCoreHandle, symbol) != nil || dlsym(nil, symbol) != nil else { continue }
+            let result = MessageId.decodeArrayFromData(ReflectedId.encoded(fields))
+            // Reject unfamiliar client layouts rather than deleting by a guess.
+            guard result.count == fields.count,
+                  zip(result, fields).allSatisfy({ components($0.0) == $0.1 }) else { return [] }
+            return result
+        }
+        return []
     }
 
     // Do not invoke PeerId getters/toInt64 through the layout-only scheduling
@@ -259,15 +315,7 @@ class TGExtraDeletedMessageCleaner: NSObject {
     }
 
     private static func matches(_ id: ReflectedId, record: [String: Any]) -> Bool {
-        guard id.id == (record["id"] as? NSNumber)?.int32Value, id.namespace == 0 else { return false }
-        if let peer = (record["peer"] as? NSNumber)?.int64Value {
-            return id.peer == peer && id.namespace == (record["namespace"] as? NSNumber)?.int32Value
-        }
-        let packed = UInt64(bitPattern: id.peer)
-        let namespace = (packed >> 32) & 7
-        let channel = (record["channel"] as? NSNumber)?.int64Value ?? 0
-        let peer = (packed & 0xffffffff) | ((packed >> 35) << 32)
-        return channel == 0 ? namespace < 2 : channel > 0 && namespace == 2 && peer == UInt64(channel)
+        id.matches(record: record)
     }
 
     private static func messageIds(in value: Any, depth: Int = 0) -> [MessageId] {
@@ -302,52 +350,289 @@ class TGExtraDeletedMessageCleaner: NSObject {
         }
     }
 
-    @objc(registerNode:)
-    static func registerNode(_ node: AnyObject) {
-        guard Thread.isMainThread else { return }
-        let item = nativeStoredValue(named: "item", in: node)
-        let context = nativeStoredValue(named: "context", in: node) ??
-            item.flatMap { nativeStoredValue(named: "context", in: $0) }
-        if let context,
-           let account = nativeStoredValue(named: "account", in: context) as? Account {
-            registerRetainedAccount(account)
-            if let item,
-               let entry = retainedMessageAccounts().first(where: { $0.0 === account }) {
-                let ids = messageIds(in: item)
-                var readable = 0
-                for id in ids {
-                    if let fields = components(id) {
-                        observedIds[entry.2, default: [:]][fields.key] = id
-                        readable += 1
+    @objc(statusForUI:)
+    static func statusForUI(_ ui: UIViewController) -> String {
+        guard let path = objc_getAssociatedObject(ui, &uiAccountKey) as? String else {
+            return TGExtraManualReadTransport.text("RETAINED_ARCHIVE_ACCOUNT")
+        }
+        let records = UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? []
+        let count = records.filter { ($0["account"] as? String) == path }.count
+        let observed = (observedIds[path] ?? [:]).count
+        return String(format: TGExtraManualReadTransport.text("RETAINED_STATUS"), count, observed)
+    }
+
+    @objc(cancelAccountAvatarForUI:)
+    static func cancelAccountAvatar(_ ui: UIViewController) {
+        precondition(Thread.isMainThread)
+        (objc_getAssociatedObject(ui, &uiAvatarLoadKey) as? RetainedArchiveLoad)?.cancel()
+        objc_setAssociatedObject(ui, &uiAvatarLoadKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
+    @objc(loadAccountAvatarForUI:completion:)
+    static func loadAccountAvatar(_ ui: UIViewController, completion: @escaping (UIImage?, String) -> Void) {
+        precondition(Thread.isMainThread)
+        cancelAccountAvatar(ui)
+        // Diagnostics contain counts and failure stages only: no account IDs,
+        // photo resource IDs, paths, or message contents.
+        func finish(_ image: UIImage?, _ status: String) {
+            completion(image, status)
+        }
+        guard let path = objc_getAssociatedObject(ui, &uiAccountKey) as? String else {
+            finish(nil, "Fallback: account del menu non identificato. Apri una chat e riapri TGExtra."); return
+        }
+        guard let account = retainedMessageAccounts().first(where: { $0.2 == path }) else {
+            finish(nil, "Fallback: account associato non presente nel registro nativo."); return
+        }
+        guard let peer = nativeStoredValue(named: "peerId", in: account.0) else {
+            finish(nil, "Fallback: campo account.peerId non leggibile."); return
+        }
+        guard let ownPeer = AccountAvatarPolicy.peerKey(peer) else {
+            finish(nil, "Fallback: formato account.peerId non riconosciuto."); return
+        }
+        guard let mediaBox = nativeStoredValue(named: "mediaBox", in: account.1),
+              let basePath = nativeStoredValue(named: "basePath", in: mediaBox) as? String else {
+            finish(nil, "Fallback: percorso MediaBox non leggibile; account riconosciuto."); return
+        }
+        guard NativePeerLookup.missing().isEmpty,
+              let data = AccountAvatarPolicy.encodedPeerIds(ownPeer) else {
+            finish(nil, "Fallback: API profilo batch non disponibile nel client."); return
+        }
+        let request = RetainedArchiveLoad()
+        objc_setAssociatedObject(ui, &uiAvatarLoadKey, request, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        let readCache: ([String]) -> Void = { [weak ui, weak request] resourceIds in
+            guard let request else { return }
+            let scan = "Profilo letto dal database dell'account. Risorse foto: \(resourceIds.count)."
+            guard !resourceIds.isEmpty else { finish(nil, "\(scan) Fallback: foto assente o formato risorsa non supportato."); return }
+            DispatchQueue.global(qos: .utility).async {
+                let directory = URL(fileURLWithPath: basePath, isDirectory: true).resolvingSymlinksInPath()
+                var image: UIImage?
+                var missing = 0
+                var invalid = 0
+                var unreadable = 0
+                for id in resourceIds {
+                    let file = directory.appendingPathComponent(id).resolvingSymlinksInPath()
+                    guard file.deletingLastPathComponent().path == directory.path else { invalid += 1; continue }
+                    guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path) else { missing += 1; continue }
+                    guard let size = attributes[.size] as? NSNumber, size.intValue > 0, size.intValue <= 4 * 1024 * 1024 else { invalid += 1; continue }
+                    guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { unreadable += 1; continue }
+                    let options: [String: Any] = [
+                        kCGImageSourceCreateThumbnailFromImageAlways as String: true,
+                        kCGImageSourceCreateThumbnailWithTransform as String: true,
+                        kCGImageSourceThumbnailMaxPixelSize as String: 400,
+                        kCGImageSourceShouldCacheImmediately as String: true
+                    ]
+                    if let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+                        image = UIImage(cgImage: thumbnail)
+                        break
                     }
+                    unreadable += 1
                 }
-                if readable > 0 {
-                    readStatus[entry.2] = "Ultima cella: \(readable) ID acquisiti."
-                } else if let id = ids.first {
-                    // Field names/types only: never include message text or media.
-                    let fields = Mirror(reflecting: id).children.map { "\($0.label ?? "?"):\(type(of: $0.value))" }.joined(separator: ",")
-                    let peer = nativeStoredValue(named: "peerId", in: id)
-                    let peerFields = peer.map { Mirror(reflecting: $0).children.map { "\($0.label ?? "?"):\(type(of: $0.value))" }.joined(separator: ",") } ?? "assente"
-                    readStatus[entry.2] = "ID non leggibile [\(fields)]; peer [\(peerFields)]."
-                } else {
-                    let fields = Mirror(reflecting: item).children.map { $0.label ?? "?" }.joined(separator: ",")
-                    readStatus[entry.2] = "ID non acquisito: \(type(of: item)) [\(fields)]."
+                let result = image
+                let status = scan + (image != nil ? " Foto caricata dalla cache." : " Fallback cache: assenti/inaccessibili \(missing); file non validi \(invalid); immagini non decodificabili \(unreadable).")
+                DispatchQueue.main.async { [weak ui] in
+                    guard let ui, objc_getAssociatedObject(ui, &uiAvatarLoadKey) as? RetainedArchiveLoad === request,
+                          objc_getAssociatedObject(ui, &uiAccountKey) as? String == path else { return }
+                    finish(result, status)
                 }
-                enrichRecords(path: entry.2)
             }
         }
+        // The native decoder creates the native array; pass it directly to the
+        // native batch API. Never index it or call scalar PeerId APIs via stubs.
+        let ids = PeerId.decodeArrayFromBuffer(ReadBuffer(data: data))
+        let signal = account.1.multiplePeersView(ids)
+        request.track(signal.start(next: { [weak ui, weak request] view in
+            DispatchQueue.main.async { [weak ui, weak request] in
+                guard let ui, let request, !request.cancelled,
+                      objc_getAssociatedObject(ui, &uiAvatarLoadKey) as? RetainedArchiveLoad === request,
+                      objc_getAssociatedObject(ui, &uiAccountKey) as? String == path else { return }
+                request.cancel() // One snapshot, not a persistent peer subscription.
+                guard let storage = nativeStoredValue(named: "peers", in: view),
+                      let profile = RetainedMessageArchive.peerValues(in: storage).first(where: {
+                          guard let id = nativeStoredValue(named: "id", in: $0) else { return false }
+                          return AccountAvatarPolicy.peerKey(id) == ownPeer
+                      }) else {
+                    finish(nil, "Fallback: profilo proprio non trovato nel database locale."); return
+                }
+                guard let resources = AccountAvatarPolicy.profileResourceIds(in: profile, accountPeer: ownPeer) else {
+                    finish(nil, "Fallback: campi del profilo proprio non leggibili."); return
+                }
+                readCache(resources)
+            }
+        }, error: nil, completed: nil))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak ui, weak request] in
+            guard let ui, let request, !request.cancelled,
+                  objc_getAssociatedObject(ui, &uiAvatarLoadKey) as? RetainedArchiveLoad === request else { return }
+            request.cancel()
+            finish(nil, "Fallback: lettura profilo locale scaduta dopo 5 secondi.")
+        }
+    }
+
+    private static func archiveTitle(_ message: Any, fields: ReflectedId) -> String {
+        guard let storage = nativeStoredValue(named: "peers", in: message) else { return "" }
+        for peer in RetainedMessageArchive.peerValues(in: storage) {
+            guard let peerId = nativeStoredValue(named: "id", in: peer),
+                  let nsValue = nativeStoredValue(named: "namespace", in: peerId),
+                  let idValue = nativeStoredValue(named: "id", in: peerId) else { continue }
+            let ns = (nsValue as? UInt32) ?? (nativeStoredValue(named: "rawValue", in: nsValue) as? UInt32)
+            let raw = (idValue as? Int64) ?? (nativeStoredValue(named: "rawValue", in: idValue) as? Int64)
+            guard let ns, ns <= 7, let raw, raw >= 0, UInt64(raw) < (UInt64(1) << 61) else { continue }
+            let bits = UInt64(raw)
+            let packed = (bits & 0xffffffff) | (UInt64(ns) << 32) | ((bits >> 32) << 35)
+            guard Int64(bitPattern: packed) == fields.peer else { continue }
+            if let title = nativeStoredValue(named: "title", in: peer) as? String, !title.isEmpty { return title }
+            let names = ["firstName", "lastName"].compactMap { nativeStoredValue(named: $0, in: peer) as? String }
+            return names.filter { !$0.isEmpty }.joined(separator: " ")
+        }
+        return ""
+    }
+
+    private static func archiveKind(_ message: Any) -> String {
+        guard let media = nativeStoredValue(named: "media", in: message) else { return "text" }
+        for child in Mirror(reflecting: media).children {
+            let name = String(reflecting: type(of: child.value))
+            if name.contains("TelegramMediaImage") { return "photo" }
+            if name.contains("TelegramMediaContact") { return "contact" }
+            if name.contains("TelegramMediaMap") { return "location" }
+            if name.contains("TelegramMediaPoll") { return "poll" }
+            if name.contains("TelegramMediaFile") {
+                if let attributes = nativeStoredValue(named: "attributes", in: child.value) {
+                    for attribute in Mirror(reflecting: attributes).children {
+                        let label = Mirror(reflecting: attribute.value).children.first?.label?.lowercased() ?? ""
+                        if label.contains("audio") { return "audio" }
+                        if label.contains("video") { return "video" }
+                        if label.contains("sticker") { return "sticker" }
+                    }
+                }
+                return "file"
+            }
+        }
+        return Mirror(reflecting: media).children.isEmpty ? "text" : "attachment"
+    }
+
+    static func loadArchive(_ ui: UIViewController,
+                            completion: @escaping ([RetainedArchiveChat]?, String?) -> Void) -> RetainedArchiveLoad {
+        precondition(Thread.isMainThread)
+        let load = RetainedArchiveLoad()
+        guard let path = objc_getAssociatedObject(ui, &uiAccountKey) as? String,
+              let account = retainedMessageAccounts().first(where: { $0.2 == path }) else {
+            completion(nil, "account"); return load
+        }
+        // Snapshot this account only. No persistence, media download or mutation.
+        let records = (UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? [])
+            .filter { ($0["account"] as? String) == path }.map { record -> [String: Any] in
+                var event = record
+                event.removeValue(forKey: "peer")
+                event.removeValue(forKey: "namespace")
+                return event
+            }
+        guard !records.isEmpty else { completion([], nil); return load }
+        let observed = Array((observedIds[path] ?? [:]).values)
+        let archiveIndex = RetainedMessageIndex(records: records)
+        let observedFields = observed.compactMap { id -> (MessageId, ReflectedId)? in
+            components(id).map { (id, $0) }
+        }
+        let observedById = Dictionary(grouping: observedFields, by: { $0.1.id })
+        let decoded = decodedChannelIds(records)
+        let transaction = account.1.transaction(userInteractive: true, ignoreDisabled: false, { transaction -> [MessageId] in
+            let globalIds = records.filter { ($0["channel"] as? NSNumber)?.int64Value == 0 }
+                .compactMap { ($0["id"] as? NSNumber)?.int32Value }
+            var ids = transaction.messageIdsForGlobalIds(globalIds) + decoded
+            for record in records {
+                guard let id = (record["id"] as? NSNumber)?.int32Value else { continue }
+                let candidates = (observedById[id] ?? []).filter { matches($0.1, record: record) }
+                if candidates.count == 1 { ids.append(candidates[0].0) }
+            }
+            var seen = Set<String>()
+            return ids.filter { id in
+                guard let fields = components(id), archiveIndex.contains(fields, account: path) else { return false }
+                return seen.insert(fields.key).inserted
+            }
+        }, file: #file, line: #line)
+        load.track(transaction.start(next: { ids in
+            DispatchQueue.main.async {
+                guard !load.cancelled else { return }
+                var found: [(ReflectedId, RetainedArchiveMessage)] = []
+                func finish() {
+                    var items = found.map { $0.1 }
+                    let foundById = Dictionary(grouping: found.map { $0.0 }, by: { $0.id })
+                    for record in records {
+                        guard let id = (record["id"] as? NSNumber)?.int32Value else { continue }
+                        if foundById[id]?.contains(where: { matches($0, record: record) }) == true { continue }
+                        let channel = (record["channel"] as? NSNumber)?.int64Value ?? 0
+                        let key = ReflectedId.channel(channel, message: id).map { String($0.peer) } ?? "unresolved"
+                        items.append(RetainedArchiveMessage(chatKey: key, chatTitle: "", id: id,
+                            timestamp: nil, text: "", kind: "unavailable", topic: nil, available: false))
+                    }
+                    load.cancel()
+                    completion(RetainedMessageArchive.grouped(items), nil)
+                }
+                // Small native batches; never keep complete media/message objects
+                // after extracting the transient archive display model.
+                func readBatch(_ offset: Int) {
+                    guard !load.cancelled else { return }
+                    guard offset < ids.count else { finish(); return }
+                    let end = min(offset + 200, ids.count)
+                    load.track(account.1.messagesAtIds(Array(ids[offset..<end])).start(next: { messages in
+                        DispatchQueue.main.async {
+                            guard !load.cancelled else { return }
+                            for message in messages {
+                                guard let id = messageIds(in: message).first,
+                                      let fields = components(id), archiveIndex.contains(fields, account: path) else { continue }
+                                let text = nativeStoredValue(named: "text", in: message) as? String ?? ""
+                                let timestamp = nativeStoredValue(named: "timestamp", in: message) as? Int32
+                                let topic = nativeStoredValue(named: "threadId", in: message) as? Int64
+                                let topicTitle = nativeStoredValue(named: "associatedThreadInfo", in: message)
+                                    .flatMap { nativeStoredValue(named: "title", in: $0) as? String }
+                                found.append((fields, RetainedArchiveMessage(chatKey: String(fields.peer),
+                                    chatTitle: archiveTitle(message, fields: fields), id: fields.id,
+                                    timestamp: timestamp, text: text, kind: archiveKind(message), topic: topic, available: true,
+                                    topicTitle: topicTitle)))
+                            }
+                            readBatch(end)
+                        }
+                    }, error: nil, completed: nil))
+                }
+                readBatch(0)
+            }
+        }, error: nil, completed: nil))
+        return load
+    }
+
+    @objc(registerNode:)
+    static func registerNode(_ node: AnyObject) -> Bool {
+        guard Thread.isMainThread,
+              let item = nativeStoredValue(named: "item", in: node) else { return false }
+        let context = nativeStoredValue(named: "context", in: node) ??
+            nativeStoredValue(named: "context", in: item)
+        guard let context,
+              let account = nativeStoredValue(named: "account", in: context) as? Account,
+              let path = retainedAccountPath(account) else { return false }
+        guard markerIndex.hasRecords(account: path) else { return false }
+        var deleted = false
+        var acquired = 0
+        for id in messageIds(in: item) {
+            guard let fields = components(id) else { continue }
+            if markerIndex.contains(fields, account: path) { deleted = true }
+            if markerIndex.shouldObserve(fields, account: path), observedIds[path]?[fields.key] == nil {
+                observedIds[path, default: [:]][fields.key] = id
+                acquired += 1
+            }
+        }
+        if acquired > 0 { readStatus[path] = "Ultima cella: \(acquired) nuovi ID conservati acquisiti." }
+        return deleted
     }
 
     private static func enrichRecords(path: String) {
         var records = UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? []
         var changed = false
+        let observedFields = (observedIds[path] ?? [:]).values.compactMap { components($0) }
         for index in records.indices where (records[index]["account"] as? String) == path {
             // Revalidate metadata saved by earlier builds against the original
             // account/channel deletion event, not an old derived peer value.
             var event = records[index]
             event.removeValue(forKey: "peer")
             event.removeValue(forKey: "namespace")
-            let matches = (observedIds[path] ?? [:]).values.compactMap { components($0) }.filter { id in
+            let matches = observedFields.filter { id in
                 Self.matches(id, record: event)
             }
             if matches.count == 1, let id = matches.first,
@@ -358,7 +643,7 @@ class TGExtraDeletedMessageCleaner: NSObject {
                 changed = true
             }
         }
-        if changed { UserDefaults.standard.set(records, forKey: recordsKey) }
+        if changed { storeRecords(records) }
     }
 
     @objc(recordIds:channelId:transport:)
@@ -369,8 +654,7 @@ class TGExtraDeletedMessageCleaner: NSObject {
             }) else {
                 // Older/unknown records remain in the existing cache; do not
                 // guess an account for a destructive operation.
-                UserDefaults.standard.set("Eliminazione intercettata: account della connessione non trovato",
-                    forKey: "TGExtraRetainedMessageStatus")
+                UserDefaults.standard.set(true, forKey: "TGExtraRetainedAccountUnresolved")
                 return
             }
             var records = UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? []
@@ -383,44 +667,57 @@ class TGExtraDeletedMessageCleaner: NSObject {
                     ($0["id"] as? NSNumber) == id
                 }) { records.append(record) }
             }
-            UserDefaults.standard.set(records, forKey: recordsKey)
+            storeRecords(records)
             enrichRecords(path: account.2)
-            UserDefaults.standard.set("Eliminazione registrata: \(ids.count) messaggi associati all'account",
-                forKey: "TGExtraRetainedMessageStatus")
+            UserDefaults.standard.set(false, forKey: "TGExtraRetainedAccountUnresolved")
         }
     }
 
     @objc(clearForUI:completion:)
     static func clear(_ ui: UIViewController, completion: @escaping (Int, Int, String?) -> Void) {
+        clear(ui, scope: nil, completion: completion)
+    }
+
+    static func clearChat(_ ui: UIViewController, scope: RetainedChatCleanupScope,
+                          completion: @escaping (Int, Int, String?) -> Void) {
+        clear(ui, scope: scope, completion: completion)
+    }
+
+    private static func clear(_ ui: UIViewController, scope: RetainedChatCleanupScope?,
+                              completion: @escaping (Int, Int, String?) -> Void) {
         precondition(Thread.isMainThread)
-        guard !clearing else { completion(0, 0, "Pulizia già in corso."); return }
+        guard !clearing else { completion(0, 0, TGExtraManualReadTransport.text("CLEANUP_BUSY")); return }
         guard let path = objc_getAssociatedObject(ui, &uiAccountKey) as? String,
               let account = retainedMessageAccounts().first(where: { $0.2 == path }) else {
-            completion(0, 0, "Apri una chat dell'account da pulire e riprova."); return
+            completion(0, 0, TGExtraManualReadTransport.text("CLEANUP_ACCOUNT_REQUIRED")); return
         }
         enrichRecords(path: path)
         let allRecords = UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? []
-        let records = allRecords.filter { ($0["account"] as? String) == account.2 }
+        let records = allRecords.filter { record in
+            if let scope { return scope.selects(record, account: account.2) }
+            return record["account"] as? String == account.2
+        }
         let legacyIds = UserDefaults.standard.array(forKey: "TGExtraDeletedMessageIds") as? [NSNumber] ?? []
         let knownIds = Set(allRecords.compactMap { ($0["id"] as? NSNumber)?.int32Value })
-        let unresolved = legacyIds.filter { !knownIds.contains($0.int32Value) }.count
+        let unresolved = scope == nil ? legacyIds.filter { !knownIds.contains($0.int32Value) }.count : 0
         guard !records.isEmpty else {
-            let status = UserDefaults.standard.string(forKey: "TGExtraRetainedMessageStatus")
-            let error = status?.contains("non trovato") == true
-                ? "Non è stato possibile identificare l'account dei messaggi conservati. Apri una chat dell'account da pulire e riprova."
-                : nil
+            if scope != nil { completion(0, 0, nil); return }
+            let error = UserDefaults.standard.bool(forKey: "TGExtraRetainedAccountUnresolved")
+                ? TGExtraManualReadTransport.text("CLEANUP_ACCOUNT_REQUIRED") : nil
             completion(0, unresolved, error)
             return
         }
         clearing = true
         // Capture on the main queue; never access the UI registry on Postbox's queue.
         let observed = Array((observedIds[path] ?? [:]).values)
+        let decoded = decodedChannelIds(records)
         let cellStatus = readStatus[path] ?? "Nessuna cella acquisita."
         let signal = account.1.transaction(userInteractive: true, ignoreDisabled: false, { transaction -> ([MessageId], String) in
             let globalIds = records.filter { ($0["channel"] as? NSNumber)?.int64Value == 0 }
                 .compactMap { ($0["id"] as? NSNumber)?.int32Value }
             var ids = transaction.messageIdsForGlobalIds(globalIds)
             let globalCount = ids.count
+            ids.append(contentsOf: decoded)
             for record in records {
                 let candidates = observed.filter { id in
                     guard let fields = components(id) else { return false }
@@ -432,16 +729,24 @@ class TGExtraDeletedMessageCleaner: NSObject {
             var seen = Set<String>()
             ids = ids.filter {
                 guard let fields = components($0), records.contains(where: { matches(fields, record: $0) }) else { return false }
+                if let scope, !scope.contains(fields) { return false }
                 return seen.insert(fields.key).inserted
             }
-            return (ids, "ID chat: \(observed.count); lookup globale: \(globalCount); candidati: \(candidateCount); ID validati: \(ids.count). \(cellStatus)")
+            return (ids, "ID chat: \(observed.count); ID canali nativi: \(decoded.count); lookup globale: \(globalCount); candidati: \(candidateCount); ID validati: \(ids.count). \(cellStatus)")
         }, file: #file, line: #line)
         func finish(removedTokens: [String], diagnostic: String) {
                 precondition(Thread.isMainThread)
                 let tokens = Set(removedTokens)
                 let current = UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? []
                 let remaining = current.filter { !tokens.contains($0["token"] as? String ?? "") }
-                UserDefaults.standard.set(remaining, forKey: recordsKey)
+                storeRecords(remaining)
+                // Drop only IDs that no longer belong to a retained event.
+                for path in Array(observedIds.keys) {
+                    observedIds[path] = observedIds[path]?.filter { _, id in
+                        guard let fields = components(id) else { return false }
+                        return markerIndex.shouldObserve(fields, account: path)
+                    }
+                }
                 let retainedIds = Set(remaining.compactMap { ($0["id"] as? NSNumber)?.int32Value })
                 let clearedIds = records.filter { tokens.contains($0["token"] as? String ?? "") }
                     .compactMap { ($0["id"] as? NSNumber)?.int32Value }
@@ -449,15 +754,11 @@ class TGExtraDeletedMessageCleaner: NSObject {
                 TLParser.forgetDeletedMessageIds(clearedIds.map { NSNumber(value: $0) })
                 clearing = false
                 let notFound = records.count - tokens.count
-                if notFound > 0 {
-                    // Keep technical details in device logs, never in the user-facing menu or alert.
-                    NSLog("TGExtra retained-message cleanup: %@", diagnostic)
-                }
                 let error = notFound > 0
-                    ? "Rimossi \(tokens.count) messaggi. Altri \(notFound) non sono stati individuati e sono stati conservati. Apri la chat che li contiene e riprova."
+                    ? String(format: TGExtraManualReadTransport.text("CLEANUP_UNRESOLVED"), tokens.count, notFound)
                     : nil
-                completion(tokens.count, unresolved, error)
                 cleanupDisposable = nil
+                completion(tokens.count, scope == nil ? unresolved : notFound, error)
         }
         cleanupDisposable = signal.start(next: { result in
             DispatchQueue.main.async {
@@ -472,6 +773,7 @@ class TGExtraDeletedMessageCleaner: NSObject {
                     DispatchQueue.main.async {
                         let existing = messages.flatMap { messageIds(in: $0) }.filter { id in
                             guard let fields = components(id) else { return false }
+                            if let scope, !scope.contains(fields) { return false }
                             return records.contains { matches(fields, record: $0) }
                         }
                         let diagnostic = result.1 + " Trovati via batch: \(existing.count)."
@@ -782,21 +1084,13 @@ private func nativeEnqueueMessagesHook(_ account: Account,
         }
     }
 
-    guard let plan, let scheduleTime else {
+    guard let plan, scheduleTime != nil else {
         return original(account, peerId, transformedMessages)
     }
-    UserDefaults.standard.set(
-        "Programmazione nativa: \(messages.count) messaggi, ritardo \(plan.delay)s, data \(scheduleTime)",
-        forKey: "TGExtraAutomaticScheduleStatus"
-    )
     let signal = original(account, peerId, transformedMessages)
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-        let cleanupResult = finishNativeSendUIAction(
+        _ = finishNativeSendUIAction(
             correlationIds: plan.correlationIds
-        )
-        UserDefaults.standard.set(
-            cleanupResult.status,
-            forKey: "TGExtraAutomaticScheduleStatus"
         )
         NotificationCenter.default.post(
             name: automaticScheduleDidEnqueueNotification,
@@ -825,20 +1119,5 @@ public func TGExtraInstallNativeScheduleHook() {
     }
     if (rebound > 0 || interposed > 0), let originalPointer {
         originalEnqueueMessages = unsafeBitCast(originalPointer, to: EnqueueMessagesFunction.self)
-        let hookMode = rebound > 0 ? "binding" : "interpose"
-        UserDefaults.standard.set(
-            "Hook nativo attivo (\(hookMode)); in attesa del prossimo invio",
-            forKey: "TGExtraAutomaticScheduleStatus"
-        )
-    } else if originalPointer != nil {
-        UserDefaults.standard.set(
-            "Simbolo TelegramCore trovato, ma nessun metodo di hook compatibile",
-            forKey: "TGExtraAutomaticScheduleStatus"
-        )
-    } else {
-        UserDefaults.standard.set(
-            "Simbolo enqueueMessages assente: ABI TelegramCore differente",
-            forKey: "TGExtraAutomaticScheduleStatus"
-        )
     }
 }

@@ -329,10 +329,21 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
 	showUI();
 }
 
+- (void)didEnterVisibleState {
+    %orig;
+    NSString *name = NSStringFromClass(self.class);
+    if ([name hasSuffix:@"ChatMessageInteractiveMediaNode"]) {
+        [TGExtraSpoilerController updateNode:self];
+    }
+}
+
 - (void)layout {
     %orig;
 
     NSString *className = NSStringFromClass([self class]);
+    if ([className hasSuffix:@"ChatMessageInteractiveMediaNode"]) {
+        [TGExtraSpoilerController updateNode:self];
+    }
     BOOL isMessageNode = [className containsString:@"ChatMessage"] &&
         [className containsString:@"ItemNode"];
     BOOL hideAdvertisement = NO;
@@ -358,8 +369,6 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
         self.view.hidden = YES;
         self.view.alpha = 0.0;
         self.view.accessibilityElementsHidden = YES;
-        [[NSUserDefaults standardUserDefaults] setObject:@"Inserzione riconosciuta e nascosta nella chat"
-            forKey:@"TGExtraAdsStatus"];
         return;
     } else if (adState) {
         // Restore only state changed by us when the cell is reused or the switch is off.
@@ -377,13 +386,11 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
     }
 
     TGExtraEnsureActiveMessageNodes();
-    [TGExtraDeletedMessageCleaner registerNode:self];
+    BOOL isDeleted = [TGExtraDeletedMessageCleaner registerNode:self];
     @synchronized (TGExtraActiveMessageNodes) {
         [TGExtraActiveMessageNodes addObject:self];
     }
 
-    NSNumber *messageId = [TLParser getMessageIdFromNode:self];
-    BOOL isDeleted = messageId && [TLParser isDeleted:messageId];
     UIImageView *icon = (UIImageView *)[self.view viewWithTag:kDeletedMessageIconTag];
 
     if (!isDeleted) {
@@ -452,15 +459,16 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
             }
 
             if (controller) {
-                NSString *title = isVideo ? @"Avviare la videochiamata?" : @"Avviare la chiamata?";
+                NSString *title = [TGExtraLocalization localizedStringForKey:
+                    isVideo ? @"CONFIRM_VIDEO_CALL" : @"CONFIRM_AUDIO_CALL"];
                 UIAlertController *alert = [UIAlertController
                     alertControllerWithTitle:title
                                      message:nil
                               preferredStyle:UIAlertControllerStyleAlert];
-                [alert addAction:[UIAlertAction actionWithTitle:@"Annulla"
+                [alert addAction:[UIAlertAction actionWithTitle:[TGExtraLocalization localizedStringForKey:@"CANCEL"]
                                                           style:UIAlertActionStyleCancel
                                                         handler:nil]];
-                [alert addAction:[UIAlertAction actionWithTitle:@"Chiama"
+                [alert addAction:[UIAlertAction actionWithTitle:[TGExtraLocalization localizedStringForKey:@"CALL_ACTION"]
                                                           style:UIAlertActionStyleDefault
                                                         handler:^(__unused UIAlertAction *action) {
                     %orig(controlEvents, event);

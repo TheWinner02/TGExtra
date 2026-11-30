@@ -1,3 +1,33 @@
+/* Localized diagnostic summaries */
+"DIAGNOSTIC_LOG_AVAILABLE" = "Technical details are available in the app log.";
+"SCHEDULE_STATUS_READY" = "Native scheduling hook is active; waiting for the next message.";
+"SCHEDULE_STATUS_DONE" = "Native scheduling completed; input interface restored.";
+"SCHEDULE_STATUS_UNAVAILABLE" = "No compatible native scheduling hook was found.";
+"ADS_BLOCKED_STATUS" = "An advertising request or placement was blocked.";
+"SILENT_APPLIED_STATUS" = "Silent sending has been applied.";
+"RECENT_RPC" = "Recent RPCs";
+"RETAINED_STATUS" = "Open account: %ld registered messages; %ld full message IDs read from chats.";
+
+/* TGExtra features and shared interface */
+"LANGUAGE_CHANGE" = "Change language";
+"ERROR_TITLE" = "Error";
+"LANGUAGE_LOAD_ERROR" = "Could not load the language data.";
+"LANGUAGE_APPLY_ERROR" = "Could not apply the selected language.";
+"CONFIRM_AUDIO_CALL" = "Start an audio call?";
+"CONFIRM_VIDEO_CALL" = "Start a video call?";
+"CALL_ACTION" = "Call";
+"CLEANUP_BUSY" = "Cleanup is already running.";
+"CLEANUP_ACCOUNT_REQUIRED" = "Open a chat in the account to clean, then retry.";
+"CLEANUP_UNRESOLVED" = "Removed %ld messages. Another %ld could not be found; registry entries and markers were kept.";
+"AVATAR_LOADING" = "Loading account profile photo…";
+"AVATAR_ACCOUNT" = "Account profile photo";
+"AVATAR_FALLBACK" = "Default profile image";
+"MAP_STANDARD" = "Map";
+"MAP_SATELLITE" = "Satellite";
+"MAP_HYBRID" = "Hybrid";
+"LOCATION_LAST_SELECTED" = "Last selected location";
+"LOCATION_SELECTED" = "Selected location";
+
 /* Sections */
 "GHOST_MODE_SECTION_HEADER" = "Ghost Mode";
 "READ_RECEIPT_SECTION_HEADER" = "Read Receipts";
@@ -94,6 +124,8 @@
 "CONFIRM_CALLS_SUBTITLE" = "Ask for confirmation before starting an audio or video call.";
 
 "HIDE_STORIES_TITLE" = "Hide Stories";
+"REVEAL_SPOILERS_TITLE" = "Always Reveal Spoilers";
+"REVEAL_SPOILERS_SUBTITLE" = "Automatically reveal spoiler text, photos and videos in chats. Does not unlock paid or temporary media. Already revealed spoilers remain visible when disabled.";
 "HIDE_STORIES_SUBTITLE" = "Hide the stories carousel and story indicators throughout Telegram.";
 
 "AUTOMATIC_SCHEDULE_TITLE" = "Automatic Scheduling";
@@ -115,7 +147,59 @@
 "ENABLE_FAKE_LOCATION_SUBTITLE" = "Allows you to spoof your device's GPS Location";
 "SELECT_FAKE_LOCATION_TITLE" = "Select Location";
 
+/* Retained message archive */
+"RETAINED_ARCHIVE_TITLE" = "Retained deleted messages";
+"RETAINED_ARCHIVE_SUBTITLE" = "Browse this account's retained messages, grouped by chat.";
+"RETAINED_ARCHIVE_EMPTY" = "No retained messages registered for this account.";
+"RETAINED_ARCHIVE_LOADING" = "Reading local messages…";
+"RETAINED_ARCHIVE_ACCOUNT" = "Open a chat in the account to inspect, then reopen TGExtra.";
+"RETAINED_ARCHIVE_UNKNOWN" = "Unidentified chats";
+"RETAINED_ARCHIVE_CHAT" = "Chat";
+"RETAINED_ARCHIVE_TOPIC" = "Topic";
+"RETAINED_ARCHIVE_COUNT" = "%ld readable messages";
+"RETAINED_ARCHIVE_COUNT_ONE" = "%ld readable message";
+"RETAINED_ARCHIVE_MISSING_COUNT" = "%ld records without content";
+"RETAINED_ARCHIVE_MISSING_COUNT_ONE" = "%ld record without content";
+"RETAINED_ARCHIVE_SHOW_RECORDS" = "Show records without content";
+"RETAINED_ARCHIVE_NO_READABLE" = "No readable messages. Enable the option to show records without content.";
+"RETAINED_ARCHIVE_HIDDEN" = "%ld records without content hidden. Nothing has been deleted.";
+"RETAINED_ARCHIVE_REGISTRY_ONLY" = "Record only";
+"RETAINED_ARCHIVE_CLEAN_CHAT" = "Clear retained messages in this chat";
+"RETAINED_ARCHIVE_CLEAN_CONFIRM" = "Remove the retained messages registered for %@ from this device? Only this chat and account are affected, including all topics. Records that cannot be found will be kept.";
+"RETAINED_ARCHIVE_CLEAN_RESULT" = "%ld messages removed from this chat's local database.";
+"RETAINED_ARCHIVE_CLEAN_REMAINING" = "%ld records could not be removed: registry entries and markers were kept.";
+"RETAINED_ARCHIVE_CLEAN_FAILED" = "Cleanup could not run. Open a chat in this account and retry, making sure another cleanup is not already running.";
+"RETAINED_ARCHIVE_CLEAN_UNKNOWN" = "Cleanup disabled: these records do not safely identify a chat.";
+"RETAINED_ARCHIVE_CLEAN_EMPTY" = "No messages to display with the current filter.";
+"RETAINED_ARCHIVE_NOTE" = "Read-only local archive. Attachments are not downloaded. Older records without an account cannot be listed safely. Use refresh to reload.";
+"RETAINED_ARCHIVE_UNAVAILABLE" = "Record retained, but the message could not be read from the local database.";
+"RETAINED_ARCHIVE_TEXT" = "Message";
+"RETAINED_ARCHIVE_PHOTO" = "Photo";
+"RETAINED_ARCHIVE_VIDEO" = "Video";
+"RETAINED_ARCHIVE_AUDIO" = "Audio / voice message";
+"RETAINED_ARCHIVE_FILE" = "File";
+"RETAINED_ARCHIVE_CONTACT" = "Contact";
+"RETAINED_ARCHIVE_LOCATION" = "Location";
+"RETAINED_ARCHIVE_POLL" = "Poll";
+"RETAINED_ARCHIVE_STICKER" = "Sticker";
+"RETAINED_ARCHIVE_ATTACHMENT" = "Attachment";
+
 /* Extras */
+"MANUAL_READ_ACTION" = "Mark this chat or topic as read";
+"MANUAL_READ_TITLE" = "Read confirmation";
+"MANUAL_READ_HINT" = "Use the eye beside the chat avatar to send a one-time read confirmation. In a topic, only that topic is marked as read. Telegram may briefly show you online to the sender when you confirm reading in a private chat.";
+"MANUAL_READ_UNSUPPORTED" = "This chat cannot be identified safely. Secret chats and Saved Messages subthreads are not supported.";
+"MANUAL_READ_DIAGNOSTIC" = "Diagnostics";
+"MANUAL_READ_ACCOUNT_UNAVAILABLE" = "Could not resolve this chat's account. No read confirmation was sent.";
+"MANUAL_READ_API_UNAVAILABLE" = "Native APIs for reading the chat profile are unavailable. No read confirmation was sent.";
+"MANUAL_READ_LOOKUP_ERROR" = "Could not read the chat data locally. Open the chat again and retry.";
+"MANUAL_READ_TRANSPORT_UNAVAILABLE" = "The account's connection service is not available. Reopen the chat and retry.";
+"MANUAL_READ_SERVER_ERROR" = "Telegram did not confirm the read request. Read hiding remains enabled; you can retry.";
+"MANUAL_READ_UNVERIFIED" = "The request was sent, but its response could not be interpreted. Reading may already have been applied. Automatic read hiding remains enabled.";
+"MANUAL_READ_TIMEOUT" = "No confirmation received within 15 seconds. The request may already have reached Telegram; you can retry.";
+"MANUAL_READ_PENDING" = "Preparing a one-time read confirmation…";
+"MANUAL_READ_DONE" = "Read confirmation accepted by Telegram. Automatic read hiding remains enabled.";
+
 "APPLY" = "Apply";
 "APPLY_CHANGES" = "Are you sure you want to Apply These Changes";
 
