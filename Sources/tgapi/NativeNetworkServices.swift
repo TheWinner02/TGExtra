@@ -1,0 +1,219 @@
+import Foundation
+import Darwin
+import ObjectiveC
+import SwiftSignalKit
+import tgapiC
+
+// ABI adapter for the new class-bound, single-method request service. Using a
+// locally compiled witness thunk keeps Swift's self/return conventions intact;
+// no C function pretending to be a Swift method and no resilient dispatch stub.
+private protocol NetworkServiceABI: AnyObject {
+    func add(_ request: AnyObject) -> Disposable
+}
+private struct NetworkServiceValue {
+    let object: AnyObject
+    let witnesses: UnsafeRawPointer
+}
+
+private let serviceLock = NSLock()
+private var originalServices: [UInt: UnsafeRawPointer] = [:]
+private var serviceProtocol: UnsafeRawPointer?
+private var preparedRequestKey: UInt8 = 0
+
+@_silgen_name("swift_conformsToProtocol")
+private func nativeServiceConformance(_ metadata: UnsafeRawPointer, _ descriptor: UnsafeRawPointer) -> UnsafeRawPointer?
+
+@_cdecl("TGExtraRememberNetworkService")
+private func rememberNetworkService(_ table: UnsafeRawPointer, _ original: UnsafeRawPointer) {
+    serviceLock.lock()
+    originalServices[UInt(bitPattern: table)] = original
+    serviceLock.unlock()
+}
+
+@inline(never)
+private func originalService(_ object: AnyObject) -> (any NetworkServiceABI)? {
+    guard let descriptor = serviceProtocol,
+          let table = nativeServiceConformance(NativeValueAccess.metadata(Swift.type(of: object)), descriptor) else { return nil }
+    serviceLock.lock()
+    let original = originalServices[UInt(bitPattern: table)]
+    serviceLock.unlock()
+    guard let original else { return nil }
+    return unsafeBitCast(NetworkServiceValue(object: object, witnesses: original), to: (any NetworkServiceABI).self)
+}
+
+private final class FilteredRequest: Disposable {
+    private let lock = NSRecursiveLock()
+    private var finished = false
+    func dispose() { lock.lock(); finished = true; lock.unlock() }
+    func complete(_ action: () -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !finished else { return }
+        finished = true
+        action()
+    }
+}
+
+// The callback's native structs are not exported in every client. These local
+// carrier types are used only after checking the native metadata field-by-field
+// and checking the complete Result layout and enum tag. They never escape into
+// Postbox, get reflected as native types, or get used as native Swift.Errors.
+private struct EngineInfoABI {
+    var timestamp: Double
+    var networkType: Int32
+    var duration: Double
+}
+private struct EngineResponseABI {
+    var result: Any
+    var info: EngineInfoABI
+}
+private struct EngineFailureABI: Error {
+    var error: AnyObject
+    var info: EngineInfoABI
+}
+private typealias EngineResultABI = Result<EngineResponseABI, EngineFailureABI>
+private typealias EngineCompletionABI = (EngineResultABI) -> Void
+private typealias EngineParser = (Data) -> Any?
+
+private enum EngineCompletion {
+    private static let lock = NSLock()
+    private static var validTypes: [ObjectIdentifier: Bool] = [:]
+
+    private static func isRPCError(_ type: Any.Type) -> Bool {
+        let name = String(reflecting: type)
+        return name == "MTRpcError" || name.hasSuffix(".MTRpcError")
+    }
+
+    private static func infoMatches(_ type: Any.Type) -> Bool {
+        guard let fields = NativeValueAccess.fields(type), fields.count == 3 else { return false }
+        return fields[0].name == "timestamp" && fields[0].offset == 0 && fields[0].type == Double.self &&
+            fields[1].name == "networkType" && fields[1].offset == 8 && fields[1].type == Int32.self &&
+            fields[2].name == "duration" && fields[2].offset == 16 && fields[2].type == Double.self
+    }
+
+    private static func compatible(_ type: Any.Type) -> Bool {
+        let function = NativeValueAccess.metadata(type)
+        guard function.load(as: UInt.self) == 0x302 else { return false }
+        let functionFlags = function.load(fromByteOffset: 8, as: UInt.self)
+        // One ordinary Swift parameter; no throws, async, global actor,
+        // differentiability or per-parameter ownership/inout convention.
+        guard functionFlags & 0xffff == 1, functionFlags & 0x3bff0000 == 0,
+              function.load(fromByteOffset: 16, as: UnsafeRawPointer.self) == NativeValueAccess.metadata(Void.self) else { return false }
+        let result = function.load(fromByteOffset: 24, as: UnsafeRawPointer.self)
+        guard result.load(as: UInt.self) == 0x201,
+              String(reflecting: unsafeBitCast(result, to: Any.Type.self)).hasPrefix("Swift.Result<") else { return false }
+        let success = result.load(fromByteOffset: 16, as: Any.Type.self)
+        let failure = result.load(fromByteOffset: 24, as: Any.Type.self)
+        guard String(reflecting: success) == "TelegramCore.NetworkEngineResponse",
+              String(reflecting: failure) == "TelegramCore.NetworkEngineRequestFailure",
+              let good = NativeValueAccess.fields(success), good.count == 2,
+              good[0].name == "result", good[0].offset == 0, good[0].type == Any.self,
+              good[1].name == "info", good[1].offset == 32, infoMatches(good[1].type),
+              let bad = NativeValueAccess.fields(failure), bad.count == 2,
+              bad[0].name == "error", bad[0].offset == 0,
+              isRPCError(bad[0].type),
+              bad[1].name == "info", bad[1].offset == 8, infoMatches(bad[1].type) else { return false }
+        let native = result.load(fromByteOffset: -8, as: UnsafeRawPointer.self)
+        let local = NativeValueAccess.metadata(EngineResultABI.self).load(fromByteOffset: -8, as: UnsafeRawPointer.self)
+        guard native.load(fromByteOffset: 64, as: UInt.self) == local.load(fromByteOffset: 64, as: UInt.self),
+              native.load(fromByteOffset: 72, as: UInt.self) == local.load(fromByteOffset: 72, as: UInt.self),
+              native.load(fromByteOffset: 80, as: UInt32.self) == local.load(fromByteOffset: 80, as: UInt32.self),
+              native.load(fromByteOffset: 84, as: UInt32.self) == local.load(fromByteOffset: 84, as: UInt32.self) else { return false }
+        typealias Tag = @convention(thin) (UnsafeRawPointer, UnsafeRawPointer) -> UInt32
+        let tag = unsafeBitCast(native.load(fromByteOffset: 88, as: UnsafeRawPointer.self), to: Tag.self)
+        var probe: EngineResultABI = .success(EngineResponseABI(result: true,
+            info: EngineInfoABI(timestamp: 0, networkType: 0, duration: 0)))
+        return withUnsafePointer(to: &probe) { tag(UnsafeRawPointer($0), result) == 0 }
+    }
+
+    static func read(_ request: AnyObject) -> EngineCompletionABI? {
+        guard let fields = NativeValueAccess.fields(Swift.type(of: request), isClass: true),
+              let field = fields.first(where: { $0.name == "completedImpl" }), field.offset >= 16 else { return nil }
+        let key = ObjectIdentifier(field.type)
+        lock.lock()
+        let cached = validTypes[key]
+        lock.unlock()
+        let valid = cached ?? compatible(field.type)
+        if cached == nil { lock.lock(); validTypes[key] = valid; lock.unlock() }
+        guard valid else { return nil }
+        return Unmanaged.passUnretained(request).toOpaque().advanced(by: field.offset)
+            .assumingMemoryBound(to: EngineCompletionABI.self).pointee
+    }
+}
+
+private final class NetworkServiceHook: NetworkServiceABI {
+    func add(_ request: AnyObject) -> Disposable {
+        // The native witness passes its original service as self. Do not access
+        // properties of NetworkServiceHook here: self is deliberately opaque.
+        guard let original = originalService(self),
+              let payload = nativeStoredValue(named: "payload", in: request) as? Data else {
+            UserDefaults.standard.set("Servizio rete non riconosciuto: richiesta sospesa", forKey: "TGExtraNetworkCompatibilityStatus")
+            return FilteredRequest()
+        }
+        if let fake = TGExtraNetworkPolicy.fakeResponse(payload) {
+            let token = FilteredRequest()
+            guard let parse = nativeStoredValue(named: "parse", in: request) as? ((Data) -> Any?),
+                  let complete = EngineCompletion.read(request) else {
+                // Fail closed for protected requests; never leak a read/online
+                // status merely because a future build changed its callback ABI.
+                UserDefaults.standard.set("Richiesta privacy bloccata: ABI risposta non compatibile", forKey: "TGExtraNetworkCompatibilityStatus")
+                return token
+            }
+            DispatchQueue.global().async {
+                token.complete {
+                    guard let decoded = parse(fake) else {
+                        UserDefaults.standard.set("Richiesta privacy bloccata: risposta locale non riconosciuta", forKey: "TGExtraNetworkCompatibilityStatus")
+                        return
+                    }
+                    complete(.success(EngineResponseABI(result: decoded, info: EngineInfoABI(
+                        timestamp: Date().timeIntervalSince1970, networkType: 0, duration: 0))))
+                }
+            }
+            return token
+        }
+        // Switching/recording services can forward the same request through
+        // another hooked service. Apply the payload/parser transformation once.
+        if objc_getAssociatedObject(request, &preparedRequestKey) != nil {
+            return original.add(request)
+        }
+        let effective = TGExtraNetworkPolicy.preparePayload(payload)
+        if effective != payload {
+            guard let field = NativeValueAccess.classField(request, name: "payload", as: Data.self) else {
+                UserDefaults.standard.set("Invio sospeso: payload silenzioso non applicabile", forKey: "TGExtraNetworkCompatibilityStatus")
+                return FilteredRequest()
+            }
+            field.pointee = effective
+        }
+        if UserDefaults.standard.bool(forKey: "disableForwardRestriction"),
+           let field = NativeValueAccess.classField(request, name: "parse", as: EngineParser.self) {
+            let parse = field.pointee
+            field.pointee = { response in parse(TGExtraNetworkPolicy.prepareResponse(response, payload: effective)) }
+        }
+        objc_setAssociatedObject(request, &preparedRequestKey, NSNumber(value: true), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return original.add(request)
+    }
+}
+
+@_cdecl("TGExtraInstallNetworkServiceHooks")
+public func TGExtraInstallNetworkServiceHooks() {
+    guard serviceProtocol == nil, let handle = dlopen(nil, RTLD_NOW) else { return }
+    defer { dlclose(handle) }
+    guard let descriptor = dlsym(handle, "$s12TelegramCore27NetworkEngineRequestServiceMp") else {
+        UserDefaults.standard.removeObject(forKey: "TGExtraNetworkCompatibilityStatus")
+        return
+    }
+    guard TGExtraCanUseOpaqueSwiftABI() else {
+        UserDefaults.standard.set("Nuova rete: adattatore ABI arm64e non disponibile", forKey: "TGExtraNetworkCompatibilityStatus")
+        return
+    }
+    guard MemoryLayout<any NetworkServiceABI>.size == MemoryLayout<NetworkServiceValue>.size else { return }
+    let example: any NetworkServiceABI = NetworkServiceHook()
+    let value = unsafeBitCast(example, to: NetworkServiceValue.self)
+    let method = value.witnesses.load(fromByteOffset: 8, as: UnsafeRawPointer.self)
+    serviceProtocol = UnsafeRawPointer(descriptor)
+    let count = TGExtraHookNetworkServices(method, rememberNetworkService)
+    let status = count > 0 ? "Adattatore rete nativo attivo (\(count) servizi)" :
+        "Nuova rete rilevata: nessun servizio agganciabile in sicurezza"
+    UserDefaults.standard.set(status, forKey: "TGExtraNetworkCompatibilityStatus")
+    NSLog("[TGExtra Network] %@", status)
+}

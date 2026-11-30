@@ -4,8 +4,17 @@
 #import "ManualReadResponse.h"
 
 @interface MTRequestMessageService : NSObject
+- (instancetype)initWithContext:(id)context;
 - (void)addRequest:(MTRequest *)request;
 - (void)removeRequestByInternalId:(id)internalId;
+@end
+
+@interface MTProto : NSObject
+- (instancetype)initWithContext:(id)context datacenterId:(NSInteger)datacenterId usageCalculationInfo:(id)usageInfo requiredAuthToken:(id)token authTokenMasterDatacenterId:(NSInteger)masterId;
+- (void)addMessageService:(id)service;
+- (void)removeMessageService:(id)service;
+- (void)resume;
+- (void)stop;
 @end
 
 static NSMapTable *TGExtraManualReadServices;
@@ -19,11 +28,43 @@ static char TGExtraManualReadPayloadKey;
 
 + (void)registerService:(id)service transport:(id)transport {
     if (!service || !transport) return;
-    dispatch_async(dispatch_get_main_queue(), ^{
+    void (^registerOnMain)(void) = ^{
         if (!TGExtraManualReadServices) TGExtraManualReadServices = [NSMapTable weakToWeakObjectsMapTable];
         // Exact MTProto identity, never a global last-used account/service.
         [TGExtraManualReadServices setObject:service forKey:transport];
-    });
+    };
+    if (NSThread.isMainThread) registerOnMain();
+    else dispatch_async(dispatch_get_main_queue(), registerOnMain);
+}
+
++ (void)sendPayload:(NSData *)payload context:(id)context datacenterId:(NSInteger)datacenterId completion:(void (^)(NSString *))completion {
+    NSAssert(NSThread.isMainThread, @"Manual read transport must run on main");
+    Class protoClass = NSClassFromString(@"MTProto");
+    Class serviceClass = NSClassFromString(@"MTRequestMessageService");
+    SEL initializer = @selector(initWithContext:datacenterId:usageCalculationInfo:requiredAuthToken:authTokenMasterDatacenterId:);
+    if (!context || datacenterId <= 0 || ![protoClass instancesRespondToSelector:initializer] ||
+        ![serviceClass instancesRespondToSelector:@selector(initWithContext:)]) {
+        completion([self textForKey:@"MANUAL_READ_TRANSPORT_UNAVAILABLE"]); return;
+    }
+    MTProto *transport = [[protoClass alloc] initWithContext:context datacenterId:datacenterId
+        usageCalculationInfo:nil requiredAuthToken:nil authTokenMasterDatacenterId:0];
+    MTRequestMessageService *service = [[serviceClass alloc] initWithContext:context];
+    if (!transport || !service) {
+        [transport stop];
+        completion([self textForKey:@"MANUAL_READ_TRANSPORT_UNAVAILABLE"]); return;
+    }
+    // Never change the account's engine or its online-presence promises. This
+    // session sends only the explicitly authorized read request and is stopped
+    // on success, error or timeout by the existing completion path.
+    [transport addMessageService:service];
+    [self registerService:service transport:transport];
+    [transport resume];
+    [self sendPayload:payload transport:transport completion:^(NSString *error) {
+        [TGExtraManualReadServices removeObjectForKey:transport];
+        [transport removeMessageService:service];
+        [transport stop];
+        completion(error);
+    }];
 }
 
 + (BOOL)isAuthorizedRequest:(id)request payload:(NSData *)payload {

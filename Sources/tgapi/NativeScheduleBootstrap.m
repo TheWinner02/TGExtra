@@ -665,8 +665,10 @@ int TGExtraDynamicInterpose(void *replacee, void *replacement) {
 }
 
 extern void TGExtraInstallNativeScheduleHook(void);
+extern void TGExtraInstallNetworkServiceHooks(void);
 
 __attribute__((constructor))
 static void TGExtraNativeScheduleBootstrap(void) {
+    TGExtraInstallNetworkServiceHooks();
     TGExtraInstallNativeScheduleHook();
 }

@@ -34,6 +34,15 @@ jobs:
                 swiftc Sources/tgapi/AutomaticScheduleTiming.swift scripts/test-schedule-timing.swift -o "$RUNNER_TEMP/tgextra-timing-tests"
                 "$RUNNER_TEMP/tgextra-timing-tests"
 
+            - name: Test legacy and new network account identity
+              shell: bash
+              run: |
+                swiftc Sources/tgapi/NativeAccountNetwork.swift scripts/test-network-account.swift -o "$RUNNER_TEMP/tgextra-network-account-tests"
+                "$RUNNER_TEMP/tgextra-network-account-tests"
+                swiftc Sources/tgapi/NativeValueAccess.swift scripts/test-native-value-access.swift -o "$RUNNER_TEMP/tgextra-native-value-tests"
+                "$RUNNER_TEMP/tgextra-native-value-tests"
+                bash scripts/test-network-service-abi.sh
+
             - name: Test all supported translations
               shell: bash
               run: |
@@ -154,6 +163,12 @@ jobs:
               run: |
                 perl "$THEOS/vendor/logos/bin/logos.pl" -c generator=internal Sources/tgapi/UI/ManualReadHooks.xm > "$RUNNER_TEMP/tgextra-manual-read-hooks.mm"
                 xcrun --sdk iphoneos clang++ -fobjc-arc -fsyntax-only -arch arm64 -mios-version-min=14.0 -x objective-c++ -I Sources/tgapi/UI -I Sources/tgapiC/include "$RUNNER_TEMP/tgextra-manual-read-hooks.mm"
+
+            - name: Check generated privacy and common serialization hooks
+              shell: bash
+              run: |
+                perl "$THEOS/vendor/logos/bin/logos.pl" -c generator=internal Sources/tgapi/Hooks.xm > "$RUNNER_TEMP/tgextra-privacy-hooks.mm"
+                xcrun --sdk iphoneos clang++ -fobjc-arc -fsyntax-only -arch arm64 -mios-version-min=14.0 -x objective-c++ -I Sources/tgapi -I Sources/tgapiC/include "$RUNNER_TEMP/tgextra-privacy-hooks.mm"
 
             - name: Build Package
               shell: bash

@@ -1,4 +1,5 @@
 #import "Headers.h"
+#import <objc/runtime.h>
 
 #define kChannelsReadHistory -871347913
 #define kUpdateDeleteMessages -1576161051
@@ -7,6 +8,8 @@
 #define kGzipPackedConstructor ((int32_t)0x3072CFA1)
 #define kDeletedMessageIdsKey @"TGExtraDeletedMessageIds"
 #define kMessageDeletedNotification @"TGExtraMessageDeletedRealtime"
+
+static BOOL TGExtraUsesSharedSerialization;
 
 static void TGExtraRecordDeletedMessageIds(NSArray<NSNumber *> *messageIds) {
     if (messageIds.count == 0) return;
@@ -243,7 +246,7 @@ static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
 %hook MTProto
 
 - (id)parseMessage:(NSData *)data {
-    if ([[NSUserDefaults standardUserDefaults] boolForKey:kAntiRevoke]) {
+    if (!TGExtraUsesSharedSerialization && [[NSUserDefaults standardUserDefaults] boolForKey:kAntiRevoke]) {
         NSData *patched = TGExtraNeutralizeDeleteUpdates(data, self);
         if (patched) return %orig(patched);
     }
@@ -251,3 +254,28 @@ static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
 }
 
 %end
+
+// Both MtProtoKit and the Rust engine deliver pushed updates through this
+// account-owned serializer. Its identity is matched to MTContext.serialization,
+// so deletion records remain scoped to the originating account.
+%group TGExtraSharedSerialization
+%hook TGExtraSerialization
+- (id)parseMessage:(NSData *)data {
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:kAntiRevoke]) {
+        NSData *patched = TGExtraNeutralizeDeleteUpdates(data, self);
+        if (patched) return %orig(patched);
+    }
+    return %orig;
+}
+%end
+%end
+
+%ctor {
+    %init;
+    Class serialization = NSClassFromString(@"_TtC12TelegramCore13Serialization");
+    Method parse = class_getInstanceMethod(serialization, @selector(parseMessage:));
+    if (parse && method_getNumberOfArguments(parse) == 3) {
+        %init(TGExtraSharedSerialization, TGExtraSerialization = serialization);
+        TGExtraUsesSharedSerialization = YES;
+    }
+}

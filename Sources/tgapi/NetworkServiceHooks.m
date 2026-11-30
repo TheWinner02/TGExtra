@@ -1,0 +1,101 @@
+#import <Foundation/Foundation.h>
+#import "Tweak.h"
+#import <mach-o/dyld.h>
+#import <mach-o/getsect.h>
+#import <mach/mach.h>
+#import <mach/mach_vm.h>
+#import <dlfcn.h>
+#import <string.h>
+#import <stdlib.h>
+#import <stdbool.h>
+#if __has_feature(ptrauth_calls)
+#import <ptrauth.h>
+#endif
+
+bool TGExtraCanUseOpaqueSwiftABI(void) {
+#if __has_feature(ptrauth_calls)
+    // Do not reinterpret a witness belonging to a different protocol with a
+    // different arm64e declaration discriminator. Legacy clients keep their
+    // original exported Swift APIs; this adapter targets the arm64 13.2 IPA.
+    return false;
+#else
+    return true;
+#endif
+}
+
+// A non-generic class-bound Swift protocol with exactly one method has a
+// conformance pointer and one method in its witness table. Validate the native
+// descriptor before touching any table. Generic/resilient conformances are
+// deliberately rejected rather than guessing their storage.
+int TGExtraHookNetworkServices(const void *replacement,
+                              void (*registered)(const void *, const void *)) {
+    const uint8_t *protocol = dlsym(RTLD_DEFAULT, "$s12TelegramCore27NetworkEngineRequestServiceMp");
+    if (!protocol || !replacement || !registered) return 0;
+    uint32_t signatureCount = 0, requirementCount = 0;
+    memcpy(&signatureCount, protocol + 12, 4);
+    memcpy(&requirementCount, protocol + 16, 4);
+    if (signatureCount != 1 || requirementCount != 1) return 0;
+    uint32_t requirementFlags = 0;
+    memcpy(&requirementFlags, protocol + 24 + 12 * signatureCount, 4);
+    if ((requirementFlags & 0xf) != 1 || !(requirementFlags & 0x10)) return 0;
+    int patched = 0;
+    for (uint32_t image = 0; image < _dyld_image_count(); image++) {
+        const struct mach_header_64 *header = (const struct mach_header_64 *)_dyld_get_image_header(image);
+        if (!header || header->magic != MH_MAGIC_64) continue;
+        unsigned long size = 0;
+        const uint8_t *records = getsectiondata(header, "__TEXT", "__swift5_proto", &size);
+        if (!records) continue;
+        // getsectiondata returns the loaded address, including the image slide.
+        for (unsigned long offset = 0; offset + 4 <= size; offset += 4) {
+            const uint8_t *entry = records + offset;
+            int32_t relative = 0;
+            memcpy(&relative, entry, 4);
+            if (!relative) continue;
+            const uint8_t *conformance = entry + relative;
+            int32_t protocolRef = 0, witnessRef = 0;
+            uint32_t flags = 0;
+            memcpy(&protocolRef, conformance, 4);
+            const void *target = conformance + (protocolRef & ~1);
+            if (protocolRef & 1) memcpy(&target, target, sizeof(target));
+            if (target != protocol) continue;
+            memcpy(&flags, conformance + 12, 4);
+            if (flags != 0) continue;
+            memcpy(&witnessRef, conformance + 8, 4);
+            if (!witnessRef) continue;
+            void **table = (void **)(conformance + 8 + witnessRef);
+            if (table[0] != conformance || !table[1]) continue;
+            // This IPA's arm64 witness entries are unsigned. Do not overwrite
+            // authenticated entries using an invented signing discriminator.
+#if __has_feature(ptrauth_calls)
+            if (table[1] != ptrauth_strip(table[1], ptrauth_key_function_pointer)) continue;
+            const void *code = ptrauth_strip(replacement, ptrauth_key_function_pointer);
+#else
+            const void *code = replacement;
+#endif
+            if (table[1] == code) continue;
+            void **original = malloc(2 * sizeof(void *));
+            if (!original) continue;
+            memcpy(original, table, 2 * sizeof(void *));
+            vm_address_t page = (vm_address_t)&table[1] & ~((vm_address_t)vm_page_size - 1);
+            mach_vm_address_t region = page;
+            mach_vm_size_t regionSize = 0;
+            vm_region_basic_info_data_64_t info;
+            mach_msg_type_number_t infoCount = VM_REGION_BASIC_INFO_COUNT_64;
+            mach_port_t object = MACH_PORT_NULL;
+            kern_return_t queried = mach_vm_region(mach_task_self(), &region, &regionSize,
+                VM_REGION_BASIC_INFO_64, (vm_region_info_t)&info, &infoCount, &object);
+            if (object != MACH_PORT_NULL) mach_port_deallocate(mach_task_self(), object);
+            if (queried != KERN_SUCCESS || region > page) { free(original); continue; }
+            if (vm_protect(mach_task_self(), page, vm_page_size, NO,
+                           VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY) != KERN_SUCCESS) {
+                free(original); continue;
+            }
+            // Publish the original first: requests can arrive on any thread.
+            registered(table, original);
+            __atomic_store_n(&table[1], (void *)code, __ATOMIC_RELEASE);
+            vm_protect(mach_task_self(), page, vm_page_size, NO, info.protection);
+            patched++;
+        }
+    }
+    return patched;
+}

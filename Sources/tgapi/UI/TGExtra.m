@@ -490,6 +490,8 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 			cell.textLabel.text = TGLoc(@"AUTOMATIC_SCHEDULE_TITLE");
 			NSString *subtitle = TGLoc(@"AUTOMATIC_SCHEDULE_SUBTITLE");
 			NSString *status = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraAutomaticScheduleStatus"];
+			NSString *networkStatus = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraNetworkCompatibilityStatus"];
+			if (networkStatus.length > 0) NSLog(@"[TGExtra Network] %@", networkStatus);
 			NSArray<NSNumber *> *ids = [[NSUserDefaults standardUserDefaults] arrayForKey:@"TGExtraAutomaticScheduleRecentIds"];
 			if (status.length > 0) {
 				NSMutableString *details = [NSMutableString stringWithFormat:@"%@\n%@: %@", subtitle, TGLoc(@"MANUAL_READ_DIAGNOSTIC"), TGScheduleSummary(status)];

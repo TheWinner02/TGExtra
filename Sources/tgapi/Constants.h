@@ -10,7 +10,7 @@
 // Newer layers add flags and an optional msg_id; the empty response is unchanged.
 #define kGetSponsoredMessagesCurrent 0x3d6ce850
 #define kSendScreenshotNotification -1589618665
-#define kMessagesReadMessageContents 917472119
+#define kMessagesReadMessageContents 0x36a73f77
 
 #define kActionIDTyping                 381645902                       // .sendMessageTypingAction
 #define kActionIDRecordingVideo        -1584933265                     // .sendMessageRecordVideoAction

@@ -166,8 +166,11 @@ final class TGExtraManualReadController: NSObject {
         guard let network = nativeStoredValue(named: "network", in: account) else {
             failure("MANUAL_READ_ACCOUNT_UNAVAILABLE", diagnostic: "account.network missing"); return
         }
-        guard let transport = nativeStoredValue(named: "mtProto", in: network) else {
-            failure("MANUAL_READ_ACCOUNT_UNAVAILABLE", diagnostic: "network.mtProto missing"); return
+        // A dedicated, short-lived MtProtoKit session can use the account's
+        // context even when its regular requests use the switching/Rust engine.
+        guard let transportContext = NativeAccountNetwork.context(network),
+              let datacenter = nativeStoredValue(named: "datacenterId", in: network) as? Int else {
+            failure("MANUAL_READ_ACCOUNT_UNAVAILABLE", diagnostic: "network context/datacenter missing"); return
         }
         guard let path = nativeStoredValue(named: "basePath", in: network) as? String else {
             failure("MANUAL_READ_ACCOUNT_UNAVAILABLE", diagnostic: "network.basePath missing"); return
@@ -208,7 +211,7 @@ final class TGExtraManualReadController: NSObject {
                       }), let payload = ManualReadPolicy.payload(scope: target, profile: profile, ownPeerKey: ownKey) else {
                     state.cancel(); failure("MANUAL_READ_LOOKUP_ERROR"); return
                 }
-                TGExtraManualReadTransport.send(payload, transport: transport as AnyObject) { [weak controller, weak state] error in
+                TGExtraManualReadTransport.send(payload, context: transportContext, datacenterId: datacenter) { [weak controller, weak state] error in
                     guard let controller, let state, state.operation == operation else { return }
                     state.busy = false
                     state.item.isEnabled = true

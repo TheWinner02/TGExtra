@@ -6,6 +6,7 @@ extern "C" {
 
 int TGExtraRebindSymbol(const char * _Nonnull symbolName, void * _Nonnull replacement, void * _Nullable * _Nullable original);
 int TGExtraDynamicInterpose(void * _Nonnull replacee, void * _Nonnull replacement);
+int TGExtraHookNetworkServices(const void * _Nonnull replacement, void (* _Nonnull registered)(const void * _Nonnull, const void * _Nonnull));
 
 #ifdef __cplusplus
 }
@@ -14,6 +15,11 @@ int TGExtraDynamicInterpose(void * _Nonnull replacee, void * _Nonnull replacemen
 #import <Foundation/Foundation.h>
 
 NS_ASSUME_NONNULL_BEGIN
+@interface TGExtraNetworkPolicy : NSObject
++ (nullable NSData *)fakeResponseForPayload:(NSData *)payload NS_SWIFT_NAME(fakeResponse(_:));
++ (NSData *)preparePayload:(NSData *)payload NS_SWIFT_NAME(preparePayload(_:));
++ (NSData *)prepareResponse:(NSData *)response payload:(NSData *)payload NS_SWIFT_NAME(prepareResponse(_:payload:));
+@end
 @interface TGExtraSpoilerGestureBridge : NSObject
 + (BOOL)revealDust:(NSObject *)dust NS_SWIFT_NAME(revealDust(_:));
 + (BOOL)hasNoImage:(NSObject *)node NS_SWIFT_NAME(hasNoImage(_:));
@@ -22,6 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)registerService:(id)service transport:(id)transport;
 + (BOOL)isAuthorizedRequest:(id)request payload:(NSData *)payload;
 + (void)sendPayload:(NSData *)payload transport:(id)transport completion:(void (^)(NSString * _Nullable error))completion NS_SWIFT_NAME(send(_:transport:completion:));
++ (void)sendPayload:(NSData *)payload context:(id)context datacenterId:(NSInteger)datacenterId completion:(void (^)(NSString * _Nullable error))completion NS_SWIFT_NAME(send(_:context:datacenterId:completion:));
 + (NSString *)textForKey:(NSString *)key NS_SWIFT_NAME(text(_:));
 @end
 NS_ASSUME_NONNULL_END

@@ -37,6 +37,27 @@ private struct NativeSchedulePlan {
 private var originalEnqueueMessages: EnqueueMessagesFunction?
 private var telegramCoreHandle: UnsafeMutableRawPointer?
 
+private final class RejectedNativeSend: Disposable {
+    func dispose() {}
+}
+
+private func rejectNativeSend(_ diagnostic: String) -> Signal<[MessageId?], NoError> {
+    UserDefaults.standard.set(diagnostic, forKey: "TGExtraAutomaticScheduleStatus")
+    NSLog("[TGExtra Native Send] %@", diagnostic)
+    DispatchQueue.main.async {
+        guard let controller = nativeAllVisibleControllers().last(where: {
+            String(reflecting: type(of: $0)).contains("ChatController")
+        }), controller.presentedViewController == nil else { return }
+        let alert = UIAlertController(title: TGExtraManualReadTransport.text("AUTOMATIC_SCHEDULE_TITLE"),
+            message: TGExtraManualReadTransport.text("SCHEDULE_STATUS_UNAVAILABLE"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: TGExtraManualReadTransport.text("OK"), style: .default))
+        controller.present(alert, animated: true)
+    }
+    // Do not enqueue an empty batch or synthesize success: either can make the
+    // native UI discard the unsent draft. The owner cancels this pending signal.
+    return Signal { _ in RejectedNativeSend() }
+}
+
 private enum NativeSendUICleanupResult {
     case restored(Int)
     case chatControllerWithoutAction(String)
@@ -59,21 +80,6 @@ private enum NativeSendUICleanupResult {
                 : "Pulizia fallback: chat non trovata (\(visibleTypes))"
         }
     }
-}
-
-func nativeStoredValue(named name: String, in object: Any) -> Any? {
-    var currentMirror: Mirror? = Mirror(reflecting: object)
-    while let mirror = currentMirror {
-        for child in mirror.children where child.label == name {
-            let optionalMirror = Mirror(reflecting: child.value)
-            if optionalMirror.displayStyle == .optional {
-                return optionalMirror.children.first?.value
-            }
-            return child.value
-        }
-        currentMirror = mirror.superclassMirror
-    }
-    return nil
 }
 
 private func nativeStoredValue(typeNameContaining fragment: String,
@@ -188,8 +194,7 @@ private var retainedAccountPathKey: UInt8 = 0
 // by whichever account happened to be visible last.
 private func retainedAccountPath(_ account: Account) -> String? {
     if let path = objc_getAssociatedObject(account, &retainedAccountPathKey) as? String { return path }
-    guard let network = nativeStoredValue(named: "network", in: account),
-          let path = nativeStoredValue(named: "basePath", in: network) as? String else { return nil }
+    guard let path = NativeAccountNetwork.path(account) else { return nil }
     registerRetainedAccount(account)
     objc_setAssociatedObject(account, &retainedAccountPathKey, path, .OBJC_ASSOCIATION_COPY_NONATOMIC)
     return path
@@ -216,26 +221,17 @@ private func retainedMessageAccounts() -> [(Account, Postbox, String, AnyObject)
     for account in accounts {
         guard let postbox = nativeStoredValue(named: "postbox", in: account) as? Postbox,
               let network = nativeStoredValue(named: "network", in: account),
-              let path = nativeStoredValue(named: "basePath", in: network) as? String,
-              let transport = nativeStoredValue(named: "mtProto", in: network) else { continue }
+              let path = NativeAccountNetwork.path(account),
+              let context = NativeAccountNetwork.context(network) else { continue }
         if !result.contains(where: { $0.2 == path }) {
-            result.append((account, postbox, path, transport as AnyObject))
+            result.append((account, postbox, path, context))
         }
     }
     return result
 }
 
-private func retainedTransportContext(_ transport: AnyObject) -> AnyObject? {
-    guard let object = transport as? NSObject,
-          object.responds(to: NSSelectorFromString("context")) else { return nil }
-    return object.value(forKey: "context") as AnyObject?
-}
-
 private func retainedTransportMatches(_ lhs: AnyObject, _ rhs: AnyObject) -> Bool {
-    if lhs === rhs { return true }
-    guard let leftContext = retainedTransportContext(lhs),
-          let rightContext = retainedTransportContext(rhs) else { return false }
-    return leftContext === rightContext
+    NativeAccountNetwork.matches(lhs, eventSource: rhs)
 }
 
 // Each archive screen owns its read-only request; dismissal/refresh cancels it.
@@ -918,27 +914,6 @@ private func nativeAttributeHasTypeName(_ attribute: MessageAttribute,
     return reflectedName == typeName || reflectedName.hasSuffix(".\(typeName)")
 }
 
-private func attributesWithDefaultSilentMode(
-    _ attributes: [MessageAttribute]
-) -> [MessageAttribute] {
-    var updatedAttributes = attributes
-    for index in updatedAttributes.indices {
-        guard let notificationInfo = updatedAttributes[index]
-            as? NotificationInfoMessageAttribute else {
-            continue
-        }
-        if notificationInfo.flags.contains(.muted) {
-            return updatedAttributes
-        }
-        updatedAttributes[index] = NotificationInfoMessageAttribute(
-            flags: notificationInfo.flags.union(.muted)
-        )
-        return updatedAttributes
-    }
-    updatedAttributes.append(NotificationInfoMessageAttribute(flags: .muted))
-    return updatedAttributes
-}
-
 private func raiseKind(_ candidate: NativeScheduleMediaKind,
                        analysis: inout NativeScheduleAnalysis) {
     func priority(_ kind: NativeScheduleMediaKind) -> Int {
@@ -1058,13 +1033,17 @@ private func nativeEnqueueMessagesHook(_ account: Account,
         return original(account, peerId, messages)
     }
 
-    let alreadyScheduled = messages.contains { message in
-        message.attributes.contains {
+    let nativeAttributes = messages.compactMap(NativeOutgoingAttributes.attributes)
+    guard nativeAttributes.count == messages.count else {
+        return rejectNativeSend("Invio annullato: attributi nativi incompatibili")
+    }
+    let alreadyScheduled = nativeAttributes.contains { attributes in
+        attributes.contains {
             nativeAttributeHasTypeName($0, "OutgoingScheduleInfoMessageAttribute")
         }
     }
-    let hasQuickReply = messages.contains { message in
-        message.attributes.contains {
+    let hasQuickReply = nativeAttributes.contains { attributes in
+        attributes.contains {
             nativeAttributeHasTypeName($0, "OutgoingQuickReplyMessageAttribute")
         }
     }
@@ -1073,20 +1052,25 @@ private func nativeEnqueueMessagesHook(_ account: Account,
     let scheduleTime = plan.map {
         Int32(clamping: Int64(Date().timeIntervalSince1970) + $0.delay)
     }
-    let transformedMessages = messages.map { message in
-        message.withUpdatedAttributes { attributes in
-            var attributes = attributes
-            if defaultSilentEnabled {
-                attributes = attributesWithDefaultSilentMode(attributes)
+    var transformedMessages: [EnqueueMessage] = []
+    for (message, originalAttributes) in zip(messages, nativeAttributes) {
+        var attributes = originalAttributes
+        if defaultSilentEnabled {
+            guard let silent = NativeOutgoingAttributes.silent(attributes) else {
+                return rejectNativeSend("Invio annullato: attributo silenzioso incompatibile")
             }
-            if let scheduleTime {
-                attributes.append(OutgoingScheduleInfoMessageAttribute(
-                    scheduleTime: scheduleTime,
-                    repeatPeriod: nil
-                ))
-            }
-            return attributes
+            attributes = silent
         }
+        if let scheduleTime {
+            guard let schedule = NativeOutgoingAttributes.schedule(scheduleTime) else {
+                return rejectNativeSend("Invio annullato: attributo programmazione incompatibile")
+            }
+            attributes.append(schedule)
+        }
+        guard let updated = NativeOutgoingAttributes.updating(message, attributes: attributes) else {
+            return rejectNativeSend("Invio annullato: struttura EnqueueMessage incompatibile")
+        }
+        transformedMessages.append(updated)
     }
 
     guard let plan, let scheduleTime else {
@@ -1123,6 +1107,11 @@ public func TGExtraInstallNativeScheduleHook() {
     var originalPointer = enqueueMessagesSymbol.withCString { symbolName in
         dlsym(telegramCoreHandle, symbolName)
     }
+    // Publish the resolved original before another thread can enter a rebound
+    // slot. The new framework exports this symbol directly.
+    if let originalPointer {
+        originalEnqueueMessages = unsafeBitCast(originalPointer, to: EnqueueMessagesFunction.self)
+    }
     let rebound = enqueueMessagesSymbol.withCString { symbolName in
         TGExtraRebindSymbol(symbolName, replacementPointer, &originalPointer)
     }
@@ -1138,11 +1127,13 @@ public func TGExtraInstallNativeScheduleHook() {
             forKey: "TGExtraAutomaticScheduleStatus"
         )
     } else if originalPointer != nil {
+        originalEnqueueMessages = nil
         UserDefaults.standard.set(
             "Simbolo TelegramCore trovato, ma nessun metodo di hook compatibile",
             forKey: "TGExtraAutomaticScheduleStatus"
         )
     } else {
+        originalEnqueueMessages = nil
         UserDefaults.standard.set(
             "Simbolo enqueueMessages assente: ABI TelegramCore differente",
             forKey: "TGExtraAutomaticScheduleStatus"

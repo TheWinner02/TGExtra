@@ -7,5 +7,7 @@ public protocol Disposable : AnyObject {
   func dispose()
 }
 public final class Signal<Value, ErrorType> {
+  public init(_ generator: @escaping (SwiftSignalKit.Subscriber<Value, ErrorType>) -> any SwiftSignalKit.Disposable)
   public func start(next: ((Value) -> Swift.Void)!, error: ((ErrorType) -> Swift.Void)!, completed: (() -> Swift.Void)!) -> any SwiftSignalKit.Disposable
 }
+public final class Subscriber<Value, ErrorType> {}

@@ -193,7 +193,12 @@ void handleChannelsReadReceipt(MTRequest *request, NSData *payload) {
 
 void handleSendScreenshotNotification(MTRequest *request, NSData *payload) {
 	if ([[NSUserDefaults standardUserDefaults] boolForKey:kDisableScreenshotNotification]) {
-		request.fakeData = boolTrue();
+		// sendScreenshotNotification returns Updates, not Bool. A valid empty
+		// updates object also lets the new engine finish the blocked request.
+		int32_t words[] = { (int32_t)0x74ae4240,
+			(int32_t)0x1cb5c415, 0, (int32_t)0x1cb5c415, 0,
+			(int32_t)0x1cb5c415, 0, 0, 0 };
+		request.fakeData = [NSData dataWithBytes:words length:sizeof(words)];
 	}
 }
 
