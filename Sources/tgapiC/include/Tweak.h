@@ -8,6 +8,7 @@ int TGExtraRebindSymbol(const char * _Nonnull symbolName, void * _Nonnull replac
 int TGExtraDynamicInterpose(void * _Nonnull replacee, void * _Nonnull replacement);
 int TGExtraHookNetworkServices(const void * _Nonnull replacement, void (* _Nonnull registered)(const void * _Nonnull, const void * _Nonnull));
 int TGExtraCompleteNetworkRequest(const void * _Nonnull request, const void * _Nonnull result);
+int TGExtraParseNetworkResponse(const void * _Nonnull parser, const void * _Nonnull data, void * _Nonnull result);
 
 #ifdef __cplusplus
 }

@@ -74,6 +74,18 @@ private struct EngineFailureABI: Error {
 private typealias EngineResultABI = Result<EngineResponseABI, EngineFailureABI>
 private typealias EngineParser = (Data) -> Any?
 
+private func parseEngineResponse(_ data: Data, parser: UnsafeRawPointer) -> Any? {
+    guard MemoryLayout<Data>.size == 16, MemoryLayout<Any?>.size == 32 else { return nil }
+    let result = UnsafeMutablePointer<Any?>.allocate(capacity: 1)
+    defer { result.deallocate() }
+    var input = data
+    let invoked = withUnsafePointer(to: &input) {
+        TGExtraParseNetworkResponse(parser, UnsafeRawPointer($0), UnsafeMutableRawPointer(result))
+    }
+    guard invoked != 0 else { return nil }
+    return result.move()
+}
+
 private enum EngineCompletion {
     private static let lock = NSLock()
     private static var validTypes: [ObjectIdentifier: Bool] = [:]
@@ -172,10 +184,12 @@ private final class NetworkServiceHook: NetworkServiceABI {
                 UserDefaults.standard.set("Richiesta privacy bloccata: ABI risposta non compatibile", forKey: "TGExtraNetworkCompatibilityStatus")
                 return token
             }
-            let parse = parser.pointee
             DispatchQueue.global().async {
                 token.complete {
-                    guard let decoded = parse(fake) else {
+                    let decoded = withExtendedLifetime(request) {
+                        parseEngineResponse(fake, parser: UnsafeRawPointer(parser))
+                    }
+                    guard let decoded else {
                         UserDefaults.standard.set("Richiesta privacy bloccata: risposta locale non riconosciuta", forKey: "TGExtraNetworkCompatibilityStatus")
                         return
                     }
