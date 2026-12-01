@@ -27,37 +27,19 @@ Ripetere il controllo statico con Python 3.11+:
 python scripts/verify-client-abi.py "C:/Users/u1645/Downloads/app.swiftgram.ios-13.2-eeveedecrypter.ipa"
 ```
 
-## Controlli aggiunti, da eseguire su macOS
+## Verifiche CI e correzioni
 
-Il workflow build include test di identita account vecchia/nuova, isolamento fra account, allocazione scalare, conservazione degli altri campi dei casi enum e rifiuto di layout sconosciuti. `bash scripts/test-network-service-abi.sh` verifica tramite un modulo TelegramCore separato il dispatch Swift originale, l'intercettazione di una richiesta bloccata, il callback, il rifiuto di un callback incompatibile e la trasformazione di payload/risposta una sola volta attraverso servizi annidati.
+I test nativi sul runner macos-15-intel con Xcode 16.4 hanno verificato identita e isolamento account, allocazione scalare, conservazione dei campi enum, dispatch dei servizi rete, risposte locali tramite il metodo completed nativo, rifiuto di callback incompatibili e trasformazione di payload/risposta una sola volta attraverso servizi annidati. Il test di rete passa sia con -Onone sia con -O sul commit 818941a. La compilazione completa dei pacchetti viene verificata separatamente nel workflow.
 
-Questo host Windows non dispone della toolchain Apple: i test nativi e la compilazione iOS richiedono macOS/Actions. I riscontri della prima esecuzione CI sono riportati sotto; il comportamento sul dispositivo resta da verificare.
+Il primo errore dipendeva dall'assenza dello SPI _forEachField nell'interfaccia pubblica dell'SDK. La reflection ora risolve tramite dlsym i tre entry point recursiveCount/recursiveChildMetadata/recursiveChildOffset e verifica il record SwiftShims, inclusi proprieta e callback di liberazione dei nomi.
 
-### Primo riscontro CI, 1 dicembre 2026
+Il crash del parser dipendeva dalla ri-astrazione del campo parse tramite una funzione Swift generica: la closure inserita riceveva Data indirettamente, mentre il client lo passa in due parole dirette. Il ponte C swiftcall ora usa il risultato Any? indiretto, le due parole di Data e il registro di contesto Swift, sia per chiamare il parser originale sia per installare il filtro. Il contesto originale viene conservato senza caricare o assegnare la closure attraverso il tipo generico. Il fixture include una closure con contesto catturato.
 
-Il runner macos-15-intel ha avviato il job [142596294366](https://github.com/TheWinner02/TGExtra/actions/runs/46634200809/job/142596294366). Il test dei tempi e il test di identita/isolamento account sono passati. La compilazione del successivo test NativeValueAccess si e fermata: l'interfaccia Swift pubblica di Xcode 16.4 non contiene lo SPI _forEachField.
+L'ottimizzazione di release eliminava inoltre il metodo della witness table privata, raggiunto soltanto attraverso l'aggancio nativo. Protocollo e conformance sono ora esportati per conservarlo. I dump temporanei LLVM sono stati rimossi; il backtrace viene prodotto soltanto quando il test fallisce. Le esecuzioni intermedie fallite vengono rimosse da Actions dopo una build riuscita.
 
-Correzione: rimossi l'import SPI e le dichiarazioni dirette dei simboli riservati swift_allocObject/swift_conformsToProtocol. Le funzioni runtime vengono risolte tramite dlsym; per la reflection vengono usati i tre entry point recursiveCount/recursiveChildMetadata/recursiveChildOffset, con layout del record confrontato con SwiftShims.Reflection.h. La query conserva e libera il nome tramite il callback nativo; le scritture rifiutano anche campi weak/unowned. I tre test sono ora step CI distinti. Questa correzione richiede ancora una nuova esecuzione CI.
-
-### Secondo riscontro CI, commit c127da4
-
-Nella [build 46635940934](https://github.com/TheWinner02/TGExtra/actions/runs/46635940934) sono passati tempi, isolamento account e NativeValueAccess, inclusa la conservazione dei campi enum e l'allocazione degli attributi scalari. Il test del servizio di rete si e compilato e ha installato due agganci nel fixture, ma si e fermato sulla verifica della risposta locale attesa. Il log iniziale non riporta il valore ricevuto: non e ancora possibile attribuire con certezza il problema al dispatch o al callback.
-
-Diagnostica locale aggiunta, senza allentare le verifiche: controllo indipendente della policy Objective-C; contatori delle chiamate alla policy e delle decisioni di blocco; libreria contenente il metodo della witness table effettivamente ottenuta a runtime; valore della risposta fittizia, conteggio delle richieste arrivate al motore e stato dell'adattatore nelle precondition. Tutti i dati stampati appartengono al fixture con payload artificiali; nessun contenuto di messaggi reali viene registrato. Questa diagnostica non costituisce una correzione funzionale del fallimento e richiede un'altra esecuzione macOS.
-
-### Diagnostica 33890dd e completamento nativo
-
-La build 46637727893 ha confermato il percorso di blocco: tre visite alla policy dopo il controllo indipendente, una decisione di risposta locale, una sola richiesta arrivata al motore (quella ordinaria). La risposta locale attesa era la sequenza ASCII fake, mentre il callback ha ricevuto quattro byte alterati. La richiesta protetta non e stata inoltrata al motore.
-
-Correzione successiva: rimosso il cast del campo completedImpl a una closure con Result nominalmente diverso. Viene chiamato il metodo esportato NetworkEngineRequest.completed mediante un ponte C swiftcall con parametro swift_context. Nel binario arm64 fornito e stato verificato che il metodo riceve il Result indiretto in x0 e l'istanza in x20, quindi invoca il proprio callback e la propria telemetria. Il layout dei carrier locali viene verificato oltre a quello nativo. Il fixture espone lo stesso metodo, ne conta le chiamate e controlla i byte all'ingresso del parser. Questa correzione resta soggetta alla successiva esecuzione CI.
+Questo host Windows non dispone della toolchain Apple. I test su macOS non certificano il comportamento nell'app: serve la regressione sul dispositivo indicata sotto.
 
 ## Limiti espliciti
-
-### Ponte del parser e verifica CI
-
-Il test del servizio rete e passato sul commit 57d3194 nella build 46642333716. La causa del crash era la ri-astrazione del campo parse tramite una funzione Swift generica: la closure inserita riceveva Data indirettamente, mentre il client lo passa in due parole dirette. Il ponte C swiftcall ora usa il risultato Any? indiretto, le due parole di Data e il registro di contesto Swift, sia per chiamare il parser originale sia per installare il filtro delle risposte. Il contesto originale viene conservato e la sua proprieta trasferita senza caricare o assegnare la closure attraverso il tipo generico.
-
-Il fixture verifica anche una closure con contesto catturato, la risposta locale attraverso il metodo completed nativo e l'applicazione del filtro una sola volta attraverso servizi annidati. Sono previste entrambe le compilazioni del consumer, -Onone e -O, per verificare il ponte anche con l'ottimizzazione di release. I dump temporanei LLVM sono stati rimossi; il backtrace viene prodotto soltanto quando il test fallisce. La compilazione completa dei pacchetti e il controllo sul dispositivo restano verifiche distinte.
 
 Il nuovo adattatore ABI opaco e previsto per il processo arm64 dell'IPA fornita. Nei processi compilati con autenticazione dei puntatori arm64e viene rifiutato: non vengono inventati i discriminator delle firme delle witness appartenenti a un altro protocollo. I client precedenti mantengono il percorso Swift originale. Un eventuale nuovo client arm64e richiede un adattamento dedicato e non e certificato da questi controlli.
 
