@@ -109,7 +109,7 @@ private final class ResponseFilterContext {
 }
 
 @_cdecl("TGExtraApplyNetworkResponseFilter")
-private func applyNetworkResponseFilter(_ context: UnsafeRawPointer, _ data: UnsafeRawPointer,
+public func applyNetworkResponseFilter(_ context: UnsafeRawPointer, _ data: UnsafeRawPointer,
                                         _ output: UnsafeMutableRawPointer) {
     let filter = Unmanaged<ResponseFilterContext>.fromOpaque(context).takeUnretainedValue()
     let input = data.load(as: Data.self)
