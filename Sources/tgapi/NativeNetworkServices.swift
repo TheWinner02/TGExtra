@@ -7,7 +7,9 @@ import tgapiC
 // ABI adapter for the new class-bound, single-method request service. Using a
 // locally compiled witness thunk keeps Swift's self/return conventions intact;
 // no C function pretending to be a Swift method and no resilient dispatch stub.
-private protocol NetworkServiceABI: AnyObject {
+// Export the conformance: release optimization must retain its witness method,
+// which is reached through the native table rather than a visible Swift call.
+public protocol NetworkServiceABI: AnyObject {
     func add(_ request: AnyObject) -> Disposable
 }
 private struct NetworkServiceValue {
@@ -216,8 +218,9 @@ private enum EngineCompletion {
     }
 }
 
-private final class NetworkServiceHook: NetworkServiceABI {
-    func add(_ request: AnyObject) -> Disposable {
+public final class NetworkServiceHook: NetworkServiceABI {
+    @inline(never)
+    public func add(_ request: AnyObject) -> Disposable {
         // The native witness passes its original service as self. Do not access
         // properties of NetworkServiceHook here: self is deliberately opaque.
         guard let original = originalService(self),
