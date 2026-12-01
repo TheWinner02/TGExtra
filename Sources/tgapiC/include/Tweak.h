@@ -7,6 +7,7 @@ extern "C" {
 int TGExtraRebindSymbol(const char * _Nonnull symbolName, void * _Nonnull replacement, void * _Nullable * _Nullable original);
 int TGExtraDynamicInterpose(void * _Nonnull replacee, void * _Nonnull replacement);
 int TGExtraHookNetworkServices(const void * _Nonnull replacement, void (* _Nonnull registered)(const void * _Nonnull, const void * _Nonnull));
+int TGExtraCompleteNetworkRequest(const void * _Nonnull request, const void * _Nonnull result);
 
 #ifdef __cplusplus
 }

@@ -45,6 +45,12 @@ Nella [build 46635940934](https://github.com/TheWinner02/TGExtra/actions/runs/46
 
 Diagnostica locale aggiunta, senza allentare le verifiche: controllo indipendente della policy Objective-C; contatori delle chiamate alla policy e delle decisioni di blocco; libreria contenente il metodo della witness table effettivamente ottenuta a runtime; valore della risposta fittizia, conteggio delle richieste arrivate al motore e stato dell'adattatore nelle precondition. Tutti i dati stampati appartengono al fixture con payload artificiali; nessun contenuto di messaggi reali viene registrato. Questa diagnostica non costituisce una correzione funzionale del fallimento e richiede un'altra esecuzione macOS.
 
+### Diagnostica 33890dd e completamento nativo
+
+La build 46637727893 ha confermato il percorso di blocco: tre visite alla policy dopo il controllo indipendente, una decisione di risposta locale, una sola richiesta arrivata al motore (quella ordinaria). La risposta locale attesa era la sequenza ASCII fake, mentre il callback ha ricevuto quattro byte alterati. La richiesta protetta non e stata inoltrata al motore.
+
+Correzione successiva: rimosso il cast del campo completedImpl a una closure con Result nominalmente diverso. Viene chiamato il metodo esportato NetworkEngineRequest.completed mediante un ponte C swiftcall con parametro swift_context. Nel binario arm64 fornito e stato verificato che il metodo riceve il Result indiretto in x0 e l'istanza in x20, quindi invoca il proprio callback e la propria telemetria. Il layout dei carrier locali viene verificato oltre a quello nativo. Il fixture espone lo stesso metodo, ne conta le chiamate e controlla i byte all'ingresso del parser. Questa correzione resta soggetta alla successiva esecuzione CI.
+
 ## Limiti espliciti
 
 Il nuovo adattatore ABI opaco e previsto per il processo arm64 dell'IPA fornita. Nei processi compilati con autenticazione dei puntatori arm64e viene rifiutato: non vengono inventati i discriminator delle firme delle witness appartenenti a un altro protocollo. I client precedenti mantengono il percorso Swift originale. Un eventuale nuovo client arm64e richiede un adattamento dedicato e non e certificato da questi controlli.

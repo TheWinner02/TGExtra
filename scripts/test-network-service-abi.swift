@@ -17,6 +17,8 @@ func fixtureLastNetworkPayload() -> Data
 func fixturePolicyVisits() -> UInt
 @_silgen_name("TGExtraFixtureBlockedDecisions")
 func fixtureBlockedDecisions() -> UInt
+@_silgen_name("TGExtraFixtureNativeCompletions")
+func fixtureNativeCompletions() -> Int
 
 private final class IncompatibleRequest {
     let payload = Data([1])
@@ -70,6 +72,7 @@ private func activeServiceWitnessImage(_ service: AnyObject) -> String {
         precondition(delivered.wait(timeout: .now() + 3) == .success,
             "Local response timed out: \(diagnostics())")
         precondition(fixtureForwardedNetworkRequests() == 1, "blocked requests must never reach the engine")
+        precondition(fixtureNativeCompletions() == 1, "The native completed method must deliver the response exactly once")
         token.dispose()
         let incompatible = fixtureAddNetworkRequest(service, IncompatibleRequest())
         precondition(fixtureForwardedNetworkRequests() == 1)

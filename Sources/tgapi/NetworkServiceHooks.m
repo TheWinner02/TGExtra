@@ -23,6 +23,25 @@ bool TGExtraCanUseOpaqueSwiftABI(void) {
 #endif
 }
 
+// NetworkEngineRequest.completed takes an indirect Result in the first
+// argument and the request in Swift's self/context register. Call the exported
+// native method, which invokes its own typed callback and telemetry. A Swift
+// closure with a different nominal Result type must not impersonate that ABI.
+typedef void __attribute__((swiftcall)) (*TGExtraNetworkCompletion)(
+    const void *result, void * __attribute__((swift_context)) request);
+
+int TGExtraCompleteNetworkRequest(const void *request, const void *result) {
+    static TGExtraNetworkCompletion completion;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        completion = (TGExtraNetworkCompletion)dlsym(RTLD_DEFAULT,
+            "$s12TelegramCore20NetworkEngineRequestC9completedyys6ResultOyAA0cD8ResponseVAA0cdE7FailureVGF");
+    });
+    if (!completion || !request || !result) return 0;
+    completion(result, (void *)request);
+    return 1;
+}
+
 // A non-generic class-bound Swift protocol with exactly one method has a
 // conformance pointer and one method in its witness table. Validate the native
 // descriptor before touching any table. Generic/resilient conformances are

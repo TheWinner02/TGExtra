@@ -72,7 +72,6 @@ private struct EngineFailureABI: Error {
     var info: EngineInfoABI
 }
 private typealias EngineResultABI = Result<EngineResponseABI, EngineFailureABI>
-private typealias EngineCompletionABI = (EngineResultABI) -> Void
 private typealias EngineParser = (Data) -> Any?
 
 private enum EngineCompletion {
@@ -92,6 +91,14 @@ private enum EngineCompletion {
     }
 
     private static func compatible(_ type: Any.Type) -> Bool {
+        // Check the carrier as well as the native fields. Equal aggregate sizes
+        // alone do not establish equal field offsets or a closure calling ABI.
+        guard let localResponse = NativeValueAccess.fields(EngineResponseABI.self),
+              localResponse.count == 2, localResponse[0].name == "result", localResponse[0].offset == 0,
+              localResponse[1].name == "info", localResponse[1].offset == 32,
+              let localFailure = NativeValueAccess.fields(EngineFailureABI.self), localFailure.count == 2,
+              localFailure[0].offset == 0, localFailure[1].offset == 8,
+              infoMatches(EngineInfoABI.self) else { return false }
         let function = NativeValueAccess.metadata(type)
         guard function.load(as: UInt.self) == 0x302 else { return false }
         let functionFlags = function.load(fromByteOffset: 8, as: UInt.self)
@@ -126,18 +133,24 @@ private enum EngineCompletion {
         return withUnsafePointer(to: &probe) { tag(UnsafeRawPointer($0), result) == 0 }
     }
 
-    static func read(_ request: AnyObject) -> EngineCompletionABI? {
+    static func accepts(_ request: AnyObject) -> Bool {
         guard let fields = NativeValueAccess.fields(Swift.type(of: request), isClass: true),
-              let field = fields.first(where: { $0.name == "completedImpl" }), field.offset >= 16 else { return nil }
+              let field = fields.first(where: { $0.name == "completedImpl" }), field.offset >= 16 else { return false }
         let key = ObjectIdentifier(field.type)
         lock.lock()
         let cached = validTypes[key]
         lock.unlock()
         let valid = cached ?? compatible(field.type)
         if cached == nil { lock.lock(); validTypes[key] = valid; lock.unlock() }
-        guard valid else { return nil }
-        return Unmanaged.passUnretained(request).toOpaque().advanced(by: field.offset)
-            .assumingMemoryBound(to: EngineCompletionABI.self).pointee
+        return valid
+    }
+
+    static func deliver(_ value: Any, to request: AnyObject) -> Bool {
+        var result: EngineResultABI = .success(EngineResponseABI(result: value,
+            info: EngineInfoABI(timestamp: Date().timeIntervalSince1970, networkType: 0, duration: 0)))
+        return withUnsafePointer(to: &result) { pointer in
+            TGExtraCompleteNetworkRequest(Unmanaged.passUnretained(request).toOpaque(), UnsafeRawPointer(pointer)) != 0
+        }
     }
 }
 
@@ -153,7 +166,7 @@ private final class NetworkServiceHook: NetworkServiceABI {
         if let fake = TGExtraNetworkPolicy.fakeResponse(payload) {
             let token = FilteredRequest()
             guard let parse = nativeStoredValue(named: "parse", in: request) as? ((Data) -> Any?),
-                  let complete = EngineCompletion.read(request) else {
+                  EngineCompletion.accepts(request) else {
                 // Fail closed for protected requests; never leak a read/online
                 // status merely because a future build changed its callback ABI.
                 UserDefaults.standard.set("Richiesta privacy bloccata: ABI risposta non compatibile", forKey: "TGExtraNetworkCompatibilityStatus")
@@ -165,8 +178,9 @@ private final class NetworkServiceHook: NetworkServiceABI {
                         UserDefaults.standard.set("Richiesta privacy bloccata: risposta locale non riconosciuta", forKey: "TGExtraNetworkCompatibilityStatus")
                         return
                     }
-                    complete(.success(EngineResponseABI(result: decoded, info: EngineInfoABI(
-                        timestamp: Date().timeIntervalSince1970, networkType: 0, duration: 0))))
+                    if !EngineCompletion.deliver(decoded, to: request) {
+                        UserDefaults.standard.set("Richiesta privacy bloccata: metodo nativo completed non disponibile", forKey: "TGExtraNetworkCompatibilityStatus")
+                    }
                 }
             }
             return token
