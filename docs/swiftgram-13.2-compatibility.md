@@ -53,6 +53,12 @@ Correzione successiva: rimosso il cast del campo completedImpl a una closure con
 
 ## Limiti espliciti
 
+### Ponte del parser e verifica CI
+
+Il test del servizio rete e passato sul commit 57d3194 nella build 46642333716. La causa del crash era la ri-astrazione del campo parse tramite una funzione Swift generica: la closure inserita riceveva Data indirettamente, mentre il client lo passa in due parole dirette. Il ponte C swiftcall ora usa il risultato Any? indiretto, le due parole di Data e il registro di contesto Swift, sia per chiamare il parser originale sia per installare il filtro delle risposte. Il contesto originale viene conservato e la sua proprieta trasferita senza caricare o assegnare la closure attraverso il tipo generico.
+
+Il fixture verifica anche una closure con contesto catturato, la risposta locale attraverso il metodo completed nativo e l'applicazione del filtro una sola volta attraverso servizi annidati. Sono previste entrambe le compilazioni del consumer, -Onone e -O, per verificare il ponte anche con l'ottimizzazione di release. I dump temporanei LLVM sono stati rimossi; il backtrace viene prodotto soltanto quando il test fallisce. La compilazione completa dei pacchetti e il controllo sul dispositivo restano verifiche distinte.
+
 Il nuovo adattatore ABI opaco e previsto per il processo arm64 dell'IPA fornita. Nei processi compilati con autenticazione dei puntatori arm64e viene rifiutato: non vengono inventati i discriminator delle firme delle witness appartenenti a un altro protocollo. I client precedenti mantengono il percorso Swift originale. Un eventuale nuovo client arm64e richiede un adattamento dedicato e non e certificato da questi controlli.
 
 Le verifiche statiche non certificano il caricamento del tweak, il dispatch effettivo, la gestione dei callback, la persistenza sul server o il comportamento delle viste.
