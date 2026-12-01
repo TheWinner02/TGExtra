@@ -9,6 +9,7 @@ int TGExtraDynamicInterpose(void * _Nonnull replacee, void * _Nonnull replacemen
 int TGExtraHookNetworkServices(const void * _Nonnull replacement, void (* _Nonnull registered)(const void * _Nonnull, const void * _Nonnull));
 int TGExtraCompleteNetworkRequest(const void * _Nonnull request, const void * _Nonnull result);
 int TGExtraParseNetworkResponse(const void * _Nonnull parser, const void * _Nonnull data, void * _Nonnull result);
+const void * _Nonnull TGExtraNetworkParserThunk(void);
 
 #ifdef __cplusplus
 }

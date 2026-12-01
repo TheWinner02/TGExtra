@@ -60,6 +60,20 @@ int TGExtraParseNetworkResponse(const void *parser, const void *data, void *resu
     return 1;
 }
 
+extern void TGExtraApplyNetworkResponseFilter(const void *context, const void *data, void *result);
+
+static void __attribute__((swiftcall)) TGExtraFilteredNetworkParser(
+    void * __attribute__((swift_indirect_result)) result,
+    uintptr_t dataLow, uintptr_t dataHigh,
+    void * __attribute__((swift_context)) context) {
+    uintptr_t data[2] = {dataLow, dataHigh};
+    TGExtraApplyNetworkResponseFilter(context, data, result);
+}
+
+const void *TGExtraNetworkParserThunk(void) {
+    return (const void *)TGExtraFilteredNetworkParser;
+}
+
 // A non-generic class-bound Swift protocol with exactly one method has a
 // conformance pointer and one method in its witness table. Validate the native
 // descriptor before touching any table. Generic/resilient conformances are

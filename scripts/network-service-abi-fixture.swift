@@ -21,8 +21,9 @@ public final class NetworkEngineRequest {
     let completedImpl: (Result<NetworkEngineResponse, NetworkEngineRequestFailure>) -> Void
     init(_ payload: Data, _ reply: @escaping (Data) -> Void) {
         self.payload = payload
+        let allowed = ParserState()
         self.parse = { data in
-            precondition([Data([10]), Data([10, 9]), Data("fake".utf8)].contains(data),
+            precondition(allowed.values.contains(data),
                 "Fixture parser received corrupted bytes: \(Array(data))")
             return data
         }
@@ -35,6 +36,9 @@ public final class NetworkEngineRequest {
         nativeCompletions += 1
         self.completedImpl(result)
     }
+}
+private final class ParserState {
+    let values = [Data([10]), Data([10, 9]), Data("fake".utf8)]
 }
 public protocol NetworkEngineRequestService: AnyObject {
     func add(_ request: NetworkEngineRequest) -> Disposable

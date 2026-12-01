@@ -86,6 +86,56 @@ private func parseEngineResponse(_ data: Data, parser: UnsafeRawPointer) -> Any?
     return result.move()
 }
 
+private struct ParserWords {
+    var function: UnsafeRawPointer
+    var context: UnsafeRawPointer?
+}
+
+// Store the original closure's raw words and retain its heap context. Loading
+// or assigning it as a generic Swift function would insert a reabstraction
+// thunk whose indirect Data parameter differs from the native field's ABI.
+private final class ResponseFilterContext {
+    let original: ParserWords
+    let originalOwner: AnyObject?
+    let payload: Data
+
+    init(original: ParserWords, payload: Data) {
+        self.original = original
+        self.originalOwner = original.context.map {
+            Unmanaged<AnyObject>.fromOpaque($0).takeUnretainedValue()
+        }
+        self.payload = payload
+    }
+}
+
+@_cdecl("TGExtraApplyNetworkResponseFilter")
+private func applyNetworkResponseFilter(_ context: UnsafeRawPointer, _ data: UnsafeRawPointer,
+                                        _ output: UnsafeMutableRawPointer) {
+    let filter = Unmanaged<ResponseFilterContext>.fromOpaque(context).takeUnretainedValue()
+    let input = data.load(as: Data.self)
+    let response = TGExtraNetworkPolicy.prepareResponse(input, payload: filter.payload)
+    var original = filter.original
+    let value = withUnsafePointer(to: &original) { parseEngineResponse(response, parser: UnsafeRawPointer($0)) }
+    output.assumingMemoryBound(to: Any?.self).initialize(to: value)
+}
+
+private func installResponseFilter(_ request: AnyObject, payload: Data) -> Bool {
+    guard let field = NativeValueAccess.classField(request, name: "parse", as: EngineParser.self),
+          MemoryLayout<ParserWords>.size == MemoryLayout<EngineParser>.size else { return false }
+    let storage = UnsafeMutableRawPointer(field)
+    let original = storage.load(as: ParserWords.self)
+    let filter = ResponseFilterContext(original: original, payload: payload)
+    // Transfer one owned reference to the native thick closure. Its native
+    // destroy operation releases this context just as it did the old one.
+    let replacement = ParserWords(function: TGExtraNetworkParserThunk(),
+        context: UnsafeRawPointer(Unmanaged.passRetained(filter).toOpaque()))
+    storage.storeBytes(of: replacement, as: ParserWords.self)
+    if let previous = original.context {
+        Unmanaged<AnyObject>.fromOpaque(previous).release()
+    }
+    return true
+}
+
 private enum EngineCompletion {
     private static let lock = NSLock()
     private static var validTypes: [ObjectIdentifier: Bool] = [:]
@@ -215,9 +265,9 @@ private final class NetworkServiceHook: NetworkServiceABI {
             field.pointee = effective
         }
         if UserDefaults.standard.bool(forKey: "disableForwardRestriction"),
-           let field = NativeValueAccess.classField(request, name: "parse", as: EngineParser.self) {
-            let parse = field.pointee
-            field.pointee = { response in parse(TGExtraNetworkPolicy.prepareResponse(response, payload: effective)) }
+           !installResponseFilter(request, payload: effective) {
+            UserDefaults.standard.set("Filtro risposta non applicabile: richiesta sospesa", forKey: "TGExtraNetworkCompatibilityStatus")
+            return FilteredRequest()
         }
         objc_setAssociatedObject(request, &preparedRequestKey, NSNumber(value: true), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return original.add(request)

@@ -41,6 +41,8 @@ private func activeServiceWitnessImage(_ service: AnyObject) -> String {
 
 @main struct NetworkServiceABITests {
     static func main() {
+        UserDefaults.standard.removeObject(forKey: "disableForwardRestriction")
+        defer { UserDefaults.standard.removeObject(forKey: "disableForwardRestriction") }
         TGExtraInstallNetworkServiceHooks()
         let status = UserDefaults.standard.string(forKey: "TGExtraNetworkCompatibilityStatus") ?? ""
         precondition(status.hasPrefix("Adattatore rete nativo attivo"), status)
