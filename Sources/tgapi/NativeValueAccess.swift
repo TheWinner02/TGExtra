@@ -1,6 +1,6 @@
 import Foundation
 import ObjectiveC
-@_spi(Reflection) import Swift
+import Darwin
 
 // Runtime layout queries, rather than offsets copied from one Telegram build.
 // Every write requires an exact native field type and a complete layout query.
@@ -9,6 +9,32 @@ enum NativeValueAccess {
         let name: String
         let offset: Int
         let type: Any.Type
+        let isStrong: Bool
+    }
+
+    // Same C layout as SwiftShims._FieldReflectionMetadata. Resolve the runtime
+    // entry points dynamically: Apple's public SDK interfaces omit the
+    // _forEachField SPI even when the runtime implements its underlying calls.
+    private struct RuntimeField {
+        var name: UnsafePointer<CChar>?
+        var freeName: (@convention(c) (UnsafePointer<CChar>?) -> Void)?
+        var isStrong: Bool = false
+        var isVar: Bool = false
+    }
+    private typealias Count = @convention(thin) (Any.Type) -> Int
+    private typealias Child = @convention(thin) (Any.Type, Int, UnsafeMutableRawPointer) -> UnsafeRawPointer?
+    private typealias Offset = @convention(thin) (Any.Type, Int) -> Int
+    private typealias Allocate = @convention(thin) (Any.Type, Int, Int) -> AnyObject
+    private static let handle = dlopen(nil, RTLD_NOW)
+    private static let childCount = runtimeFunction("swift_reflectionMirror_recursiveCount", as: Count.self)
+    private static let childMetadata = runtimeFunction("swift_reflectionMirror_recursiveChildMetadata", as: Child.self)
+    private static let childOffset = runtimeFunction("swift_reflectionMirror_recursiveChildOffset", as: Offset.self)
+    private static let allocate = runtimeFunction("swift_allocObject", as: Allocate.self)
+
+    static func runtimeFunction<T>(_ symbol: String, as functionType: T.Type) -> T? {
+        guard MemoryLayout<T>.size == MemoryLayout<UnsafeRawPointer>.size,
+              let handle, let pointer = dlsym(handle, symbol) else { return nil }
+        return unsafeBitCast(pointer, to: T.self)
     }
 
     static func metadata(_ type: Any.Type) -> UnsafeRawPointer {
@@ -16,19 +42,38 @@ enum NativeValueAccess {
     }
 
     static func fields(_ type: Any.Type, isClass: Bool = false) -> [Field]? {
-        var result: [Field] = []
-        let complete = _forEachField(of: type, options: isClass ? .classType : []) { name, offset, type, _ in
-            result.append(Field(name: String(cString: name), offset: offset, type: type))
-            return true
+        guard isClass == (type is AnyClass),
+              MemoryLayout<RuntimeField>.stride == 24,
+              MemoryLayout<RuntimeField>.offset(of: \.name) == 0,
+              MemoryLayout<RuntimeField>.offset(of: \.freeName) == 8,
+              MemoryLayout<RuntimeField>.offset(of: \.isStrong) == 16,
+              MemoryLayout<RuntimeField>.offset(of: \.isVar) == 17,
+              let childCount, let childMetadata, let childOffset else { return nil }
+        if !isClass {
+            let kind = metadata(type).load(as: UInt.self)
+            guard kind == 0x200 || kind == 0x301 else { return nil }
         }
-        guard complete else { return nil }
+        let count = childCount(type)
+        guard count >= 0, count <= 4096 else { return nil }
+        var result: [Field] = []
+        for index in 0..<count {
+            var field = RuntimeField()
+            let child = withUnsafeMutablePointer(to: &field) {
+                childMetadata(type, index, UnsafeMutableRawPointer($0))
+            }
+            defer { field.freeName?(field.name) }
+            let offset = childOffset(type, index)
+            guard let child, let name = field.name, offset >= 0 else { return nil }
+            result.append(Field(name: String(cString: name), offset: offset,
+                type: unsafeBitCast(child, to: Any.Type.self), isStrong: field.isStrong))
+        }
         return result
     }
 
     static func classField<T>(_ object: AnyObject, name: String, as valueType: T.Type) -> UnsafeMutablePointer<T>? {
         guard let fields = fields(Swift.type(of: object), isClass: true),
               let field = fields.first(where: { $0.name == name }),
-              field.type == T.self, field.offset >= 16 else { return nil }
+              field.type == T.self, field.isStrong, field.offset >= 16 else { return nil }
         return Unmanaged.passUnretained(object).toOpaque()
             .advanced(by: field.offset).assumingMemoryBound(to: T.self)
     }
@@ -40,7 +85,7 @@ enum NativeValueAccess {
     // Telegram classes or objects containing reference/weak/unowned fields.
     static func scalarObject(_ type: AnyClass, expected: [(String, Any.Type)],
                              initialize: (UnsafeMutableRawPointer, [Field]) -> Void) -> AnyObject? {
-        guard TGExtraCanUseOpaqueSwiftABI() else { return nil }
+        guard TGExtraCanUseOpaqueSwiftABI(), let allocate else { return nil }
         let superclass = class_getSuperclass(type).map(NSStringFromClass)
         guard superclass == nil || superclass == "SwiftObject" || superclass == "Swift._SwiftObject" || superclass == "_TtCs12_SwiftObject" else { return nil }
         guard
@@ -55,10 +100,10 @@ enum NativeValueAccess {
                   let witnesses = metadata(field.type).load(fromByteOffset: -8, as: UnsafeRawPointer.self)
                   let fieldSize = witnesses.load(fromByteOffset: 64, as: Int.self)
                   let flags = witnesses.load(fromByteOffset: 80, as: UInt32.self)
-                  return flags & 0x00410000 == 0 && fieldSize > 0 && fieldSize <= 16 &&
+                  return field.isStrong && flags & 0x00410000 == 0 && fieldSize > 0 && fieldSize <= 16 &&
                       field.offset >= 16 && field.offset <= size - fieldSize
               }) else { return nil }
-        let object = nativeAllocateObject(type, size, alignment)
+        let object = allocate(type, size, alignment)
         initialize(Unmanaged.passUnretained(object).toOpaque(), fields)
         return object
     }
@@ -105,9 +150,6 @@ enum NativeValueAccess {
         return copy
     }
 }
-
-@_silgen_name("swift_allocObject")
-private func nativeAllocateObject(_ type: Any.Type, _ size: Int, _ alignmentMask: Int) -> AnyObject
 
 @_silgen_name("TGExtraCanUseOpaqueSwiftABI")
 func TGExtraCanUseOpaqueSwiftABI() -> Bool

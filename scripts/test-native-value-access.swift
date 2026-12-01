@@ -9,6 +9,7 @@ private final class ScalarFixture {
     init() { fatalError("The layout adapter must not call this initializer") }
 }
 private final class ReferenceFixture { let text = "must not allocate" }
+private final class WeakFixture { weak var object: NSObject? }
 private enum OutgoingFixture {
     case message(text: String, attributes: [NSObject], media: NSObject, thread: Int64, correlation: Int64?)
     case forward(source: Int64, attributes: [NSObject], options: String)
@@ -42,6 +43,10 @@ private enum OutgoingFixture {
         precondition(object?.scheduleTime == 321 && object?.repeatPeriod == nil)
         precondition(NativeValueAccess.scalarObject(ReferenceFixture.self, expected: [("text", Int32.self)]) { _, _ in fatalError() } == nil)
         precondition(NativeValueAccess.scalarObject(ReferenceFixture.self, expected: [("text", String.self)]) { _, _ in fatalError() } == nil)
+        precondition(NativeValueAccess.fields(Int32.self, isClass: true) == nil)
+        precondition(NativeValueAccess.classField(WeakFixture(), name: "object", as: NSObject?.self) == nil)
+        typealias NoArgumentFunction = @convention(thin) () -> Void
+        precondition(NativeValueAccess.runtimeFunction("TGExtraMissingRuntimeFunctionFixture", as: NoArgumentFunction.self) == nil)
         print("Native value access: enum ownership/case preservation, scalar allocation and unknown-layout rejection passed")
     }
 }

@@ -39,8 +39,16 @@ jobs:
               run: |
                 swiftc Sources/tgapi/NativeAccountNetwork.swift scripts/test-network-account.swift -o "$RUNNER_TEMP/tgextra-network-account-tests"
                 "$RUNNER_TEMP/tgextra-network-account-tests"
+
+            - name: Test native outgoing value layouts
+              shell: bash
+              run: |
                 swiftc Sources/tgapi/NativeValueAccess.swift scripts/test-native-value-access.swift -o "$RUNNER_TEMP/tgextra-native-value-tests"
                 "$RUNNER_TEMP/tgextra-native-value-tests"
+
+            - name: Test native network request service ABI
+              shell: bash
+              run: |
                 bash scripts/test-network-service-abi.sh
 
             - name: Test all supported translations

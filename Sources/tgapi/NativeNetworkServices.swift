@@ -20,8 +20,8 @@ private var originalServices: [UInt: UnsafeRawPointer] = [:]
 private var serviceProtocol: UnsafeRawPointer?
 private var preparedRequestKey: UInt8 = 0
 
-@_silgen_name("swift_conformsToProtocol")
-private func nativeServiceConformance(_ metadata: UnsafeRawPointer, _ descriptor: UnsafeRawPointer) -> UnsafeRawPointer?
+private typealias ServiceConformance = @convention(thin) (UnsafeRawPointer, UnsafeRawPointer) -> UnsafeRawPointer?
+private let nativeServiceConformance = NativeValueAccess.runtimeFunction("swift_conformsToProtocol", as: ServiceConformance.self)
 
 @_cdecl("TGExtraRememberNetworkService")
 private func rememberNetworkService(_ table: UnsafeRawPointer, _ original: UnsafeRawPointer) {
@@ -32,7 +32,7 @@ private func rememberNetworkService(_ table: UnsafeRawPointer, _ original: Unsaf
 
 @inline(never)
 private func originalService(_ object: AnyObject) -> (any NetworkServiceABI)? {
-    guard let descriptor = serviceProtocol,
+    guard let descriptor = serviceProtocol, let nativeServiceConformance,
           let table = nativeServiceConformance(NativeValueAccess.metadata(Swift.type(of: object)), descriptor) else { return nil }
     serviceLock.lock()
     let original = originalServices[UInt(bitPattern: table)]

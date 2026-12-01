@@ -31,7 +31,13 @@ python scripts/verify-client-abi.py "C:/Users/u1645/Downloads/app.swiftgram.ios-
 
 Il workflow build include test di identita account vecchia/nuova, isolamento fra account, allocazione scalare, conservazione degli altri campi dei casi enum e rifiuto di layout sconosciuti. `bash scripts/test-network-service-abi.sh` verifica tramite un modulo TelegramCore separato il dispatch Swift originale, l'intercettazione di una richiesta bloccata, il callback, il rifiuto di un callback incompatibile e la trasformazione di payload/risposta una sola volta attraverso servizi annidati.
 
-Questi test, la compilazione iOS e i test sul dispositivo **non sono stati eseguiti su questo host Windows**, privo della toolchain Apple. Nessun push e nessuna Action avviata.
+Questo host Windows non dispone della toolchain Apple: i test nativi e la compilazione iOS richiedono macOS/Actions. I riscontri della prima esecuzione CI sono riportati sotto; il comportamento sul dispositivo resta da verificare.
+
+### Primo riscontro CI, 1 dicembre 2026
+
+Il runner macos-15-intel ha avviato il job [142596294366](https://github.com/TheWinner02/TGExtra/actions/runs/46634200809/job/142596294366). Il test dei tempi e il test di identita/isolamento account sono passati. La compilazione del successivo test NativeValueAccess si e fermata: l'interfaccia Swift pubblica di Xcode 16.4 non contiene lo SPI _forEachField.
+
+Correzione: rimossi l'import SPI e le dichiarazioni dirette dei simboli riservati swift_allocObject/swift_conformsToProtocol. Le funzioni runtime vengono risolte tramite dlsym; per la reflection vengono usati i tre entry point recursiveCount/recursiveChildMetadata/recursiveChildOffset, con layout del record confrontato con SwiftShims.Reflection.h. La query conserva e libera il nome tramite il callback nativo; le scritture rifiutano anche campi weak/unowned. I tre test sono ora step CI distinti. Questa correzione richiede ancora una nuova esecuzione CI.
 
 ## Limiti espliciti
 
