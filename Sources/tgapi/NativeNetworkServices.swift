@@ -177,7 +177,7 @@ private final class NetworkServiceHook: NetworkServiceABI {
         }
         if let fake = TGExtraNetworkPolicy.fakeResponse(payload) {
             let token = FilteredRequest()
-            guard let parser = NativeValueAccess.classField(request, name: "parse", as: EngineParser.self),
+            guard NativeValueAccess.classField(request, name: "parse", as: EngineParser.self) != nil,
                   EngineCompletion.accepts(request) else {
                 // Fail closed for protected requests; never leak a read/online
                 // status merely because a future build changed its callback ABI.
@@ -187,7 +187,8 @@ private final class NetworkServiceHook: NetworkServiceABI {
             DispatchQueue.global().async {
                 token.complete {
                     let decoded = withExtendedLifetime(request) {
-                        parseEngineResponse(fake, parser: UnsafeRawPointer(parser))
+                        guard let parser = NativeValueAccess.classField(request, name: "parse", as: EngineParser.self) else { return nil as Any? }
+                        return parseEngineResponse(fake, parser: UnsafeRawPointer(parser))
                     }
                     guard let decoded else {
                         UserDefaults.standard.set("Richiesta privacy bloccata: risposta locale non riconosciuta", forKey: "TGExtraNetworkCompatibilityStatus")

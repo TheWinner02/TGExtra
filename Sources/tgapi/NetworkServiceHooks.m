@@ -44,20 +44,18 @@ int TGExtraCompleteNetworkRequest(const void *request, const void *result) {
 
 typedef void __attribute__((swiftcall)) (*TGExtraNetworkParser)(
     void * __attribute__((swift_indirect_result)) result,
-    uintptr_t dataLow, uintptr_t dataHigh,
+    const void *data,
     void * __attribute__((swift_context)) context);
 
 int TGExtraParseNetworkResponse(const void *parser, const void *data, void *result) {
     if (!parser || !data || !result || sizeof(uintptr_t) != 8) return 0;
-    // The stored native closure uses Data's direct two-word representation.
-    // Explicit lowering avoids Swift reabstracting an opaque function value
-    // and accidentally supplying a pointer as the first inline Data word.
+    // The stored function's abstraction pattern takes Data indirectly, even
+    // though its runtime representation occupies two words. Keep both the
+    // input and Any? result addressable across the native function boundary.
     const void *words[2];
-    uintptr_t dataWords[2];
     memcpy(words, parser, sizeof(words));
-    memcpy(dataWords, data, sizeof(dataWords));
     if (!words[0]) return 0;
-    ((TGExtraNetworkParser)words[0])(result, dataWords[0], dataWords[1], (void *)words[1]);
+    ((TGExtraNetworkParser)words[0])(result, data, (void *)words[1]);
     return 1;
 }
 
