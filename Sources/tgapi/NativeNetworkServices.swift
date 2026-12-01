@@ -165,13 +165,14 @@ private final class NetworkServiceHook: NetworkServiceABI {
         }
         if let fake = TGExtraNetworkPolicy.fakeResponse(payload) {
             let token = FilteredRequest()
-            guard let parse = nativeStoredValue(named: "parse", in: request) as? ((Data) -> Any?),
+            guard let parser = NativeValueAccess.classField(request, name: "parse", as: EngineParser.self),
                   EngineCompletion.accepts(request) else {
                 // Fail closed for protected requests; never leak a read/online
                 // status merely because a future build changed its callback ABI.
                 UserDefaults.standard.set("Richiesta privacy bloccata: ABI risposta non compatibile", forKey: "TGExtraNetworkCompatibilityStatus")
                 return token
             }
+            let parse = parser.pointee
             DispatchQueue.global().async {
                 token.complete {
                     guard let decoded = parse(fake) else {
