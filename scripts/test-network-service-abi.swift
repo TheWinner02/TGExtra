@@ -1,5 +1,7 @@
 import Foundation
+import Darwin
 import SwiftSignalKit
+import tgapiC
 
 @_silgen_name("TGExtraFixtureNetworkService")
 func fixtureNetworkService() -> AnyObject
@@ -11,6 +13,10 @@ func fixtureAddNetworkRequest(_ service: AnyObject, _ request: AnyObject) -> Dis
 func fixtureForwardedNetworkRequests() -> Int
 @_silgen_name("TGExtraFixtureLastNetworkPayload")
 func fixtureLastNetworkPayload() -> Data
+@_silgen_name("TGExtraFixturePolicyVisits")
+func fixturePolicyVisits() -> UInt
+@_silgen_name("TGExtraFixtureBlockedDecisions")
+func fixtureBlockedDecisions() -> UInt
 
 private final class IncompatibleRequest {
     let payload = Data([1])
@@ -18,24 +24,51 @@ private final class IncompatibleRequest {
     let completedImpl: (Int) -> Void = { _ in fatalError("incompatible callback must never be invoked") }
 }
 
+private func activeServiceWitnessImage(_ service: AnyObject) -> String {
+    typealias Lookup = @convention(thin) (UnsafeRawPointer, UnsafeRawPointer) -> UnsafeRawPointer?
+    guard let handle = dlopen(nil, RTLD_NOW) else { return "process handle unavailable" }
+    defer { dlclose(handle) }
+    guard let descriptor = dlsym(handle, "$s12TelegramCore27NetworkEngineRequestServiceMp"),
+          let lookup = NativeValueAccess.runtimeFunction("swift_conformsToProtocol", as: Lookup.self),
+          let table = lookup(NativeValueAccess.metadata(Swift.type(of: service)), UnsafeRawPointer(descriptor)) else { return "native conformance unavailable" }
+    let method = table.load(fromByteOffset: 8, as: UnsafeRawPointer.self)
+    var info = Dl_info()
+    guard dladdr(method, &info) != 0, let path = info.dli_fname else { return "method image unavailable" }
+    return URL(fileURLWithPath: String(cString: path)).lastPathComponent
+}
+
 @main struct NetworkServiceABITests {
     static func main() {
         TGExtraInstallNetworkServiceHooks()
         let status = UserDefaults.standard.string(forKey: "TGExtraNetworkCompatibilityStatus") ?? ""
         precondition(status.hasPrefix("Adattatore rete nativo attivo"), status)
+        let expectedFake = Data("fake".utf8)
+        precondition(TGExtraNetworkPolicy.fakeResponse(Data([1])) == expectedFake,
+            "The Objective-C policy fixture must independently produce the expected local response")
+        let baselineVisits = fixturePolicyVisits()
+        let baselineBlocks = fixtureBlockedDecisions()
+        func diagnostics() -> String {
+            let state = UserDefaults.standard.string(forKey: "TGExtraNetworkCompatibilityStatus") ?? "none"
+            return "engine requests=\(fixtureForwardedNetworkRequests()); policy visits=\(fixturePolicyVisits() - baselineVisits); fake decisions=\(fixtureBlockedDecisions() - baselineBlocks); status=\(state)"
+        }
         let service = fixtureNetworkService()
+        print("Active service witness image: \(activeServiceWitnessImage(service))")
         var ordinary = false
         let ordinaryRequest = fixtureNetworkRequest(Data([0])) { response in
             precondition(response == Data([10])); ordinary = true
         }
         fixtureAddNetworkRequest(service, ordinaryRequest).dispose()
-        precondition(ordinary && fixtureForwardedNetworkRequests() == 1)
+        precondition(ordinary && fixtureForwardedNetworkRequests() == 1, diagnostics())
+        print("Ordinary request diagnostics: \(diagnostics())")
         let delivered = DispatchSemaphore(value: 0)
         let fake = fixtureNetworkRequest(Data([1])) { response in
-            precondition(response == Data("fake".utf8)); delivered.signal()
+            precondition(response == expectedFake,
+                "Expected local response \(Array(expectedFake)); received \(Array(response)); \(diagnostics())")
+            delivered.signal()
         }
         let token = fixtureAddNetworkRequest(service, fake)
-        precondition(delivered.wait(timeout: .now() + 3) == .success)
+        precondition(delivered.wait(timeout: .now() + 3) == .success,
+            "Local response timed out: \(diagnostics())")
         precondition(fixtureForwardedNetworkRequests() == 1, "blocked requests must never reach the engine")
         token.dispose()
         let incompatible = fixtureAddNetworkRequest(service, IncompatibleRequest())

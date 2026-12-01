@@ -39,6 +39,12 @@ Il runner macos-15-intel ha avviato il job [142596294366](https://github.com/The
 
 Correzione: rimossi l'import SPI e le dichiarazioni dirette dei simboli riservati swift_allocObject/swift_conformsToProtocol. Le funzioni runtime vengono risolte tramite dlsym; per la reflection vengono usati i tre entry point recursiveCount/recursiveChildMetadata/recursiveChildOffset, con layout del record confrontato con SwiftShims.Reflection.h. La query conserva e libera il nome tramite il callback nativo; le scritture rifiutano anche campi weak/unowned. I tre test sono ora step CI distinti. Questa correzione richiede ancora una nuova esecuzione CI.
 
+### Secondo riscontro CI, commit c127da4
+
+Nella [build 46635940934](https://github.com/TheWinner02/TGExtra/actions/runs/46635940934) sono passati tempi, isolamento account e NativeValueAccess, inclusa la conservazione dei campi enum e l'allocazione degli attributi scalari. Il test del servizio di rete si e compilato e ha installato due agganci nel fixture, ma si e fermato sulla verifica della risposta locale attesa. Il log iniziale non riporta il valore ricevuto: non e ancora possibile attribuire con certezza il problema al dispatch o al callback.
+
+Diagnostica locale aggiunta, senza allentare le verifiche: controllo indipendente della policy Objective-C; contatori delle chiamate alla policy e delle decisioni di blocco; libreria contenente il metodo della witness table effettivamente ottenuta a runtime; valore della risposta fittizia, conteggio delle richieste arrivate al motore e stato dell'adattatore nelle precondition. Tutti i dati stampati appartengono al fixture con payload artificiali; nessun contenuto di messaggi reali viene registrato. Questa diagnostica non costituisce una correzione funzionale del fallimento e richiede un'altra esecuzione macOS.
+
 ## Limiti espliciti
 
 Il nuovo adattatore ABI opaco e previsto per il processo arm64 dell'IPA fornita. Nei processi compilati con autenticazione dei puntatori arm64e viene rifiutato: non vengono inventati i discriminator delle firme delle witness appartenenti a un altro protocollo. I client precedenti mantengono il percorso Swift originale. Un eventuale nuovo client arm64e richiede un adattamento dedicato e non e certificato da questi controlli.

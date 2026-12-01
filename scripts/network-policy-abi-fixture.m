@@ -1,8 +1,20 @@
 #import "Tweak.h"
+
+static NSUInteger policyVisits;
+static NSUInteger blockedDecisions;
+
+NSUInteger TGExtraFixturePolicyVisits(void) { return policyVisits; }
+NSUInteger TGExtraFixtureBlockedDecisions(void) { return blockedDecisions; }
+
 @implementation TGExtraNetworkPolicy
 + (NSData *)fakeResponseForPayload:(NSData *)payload {
+    policyVisits++;
     const uint8_t *bytes = payload.bytes;
-    return payload.length && bytes[0] == 1 ? [@"fake" dataUsingEncoding:NSUTF8StringEncoding] : nil;
+    if (payload.length && bytes[0] == 1) {
+        blockedDecisions++;
+        return [@"fake" dataUsingEncoding:NSUTF8StringEncoding];
+    }
+    return nil;
 }
 + (NSData *)preparePayload:(NSData *)payload {
     const uint8_t *bytes = payload.bytes;
