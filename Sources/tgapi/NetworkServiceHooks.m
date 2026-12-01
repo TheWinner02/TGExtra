@@ -3,7 +3,6 @@
 #import <mach-o/dyld.h>
 #import <mach-o/getsect.h>
 #import <mach/mach.h>
-#import <mach/mach_vm.h>
 #import <dlfcn.h>
 #import <string.h>
 #import <stdlib.h>
@@ -128,12 +127,12 @@ int TGExtraHookNetworkServices(const void *replacement,
             if (!original) continue;
             memcpy(original, table, 2 * sizeof(void *));
             vm_address_t page = (vm_address_t)&table[1] & ~((vm_address_t)vm_page_size - 1);
-            mach_vm_address_t region = page;
-            mach_vm_size_t regionSize = 0;
+            vm_address_t region = page;
+            vm_size_t regionSize = 0;
             vm_region_basic_info_data_64_t info;
             mach_msg_type_number_t infoCount = VM_REGION_BASIC_INFO_COUNT_64;
             mach_port_t object = MACH_PORT_NULL;
-            kern_return_t queried = mach_vm_region(mach_task_self(), &region, &regionSize,
+            kern_return_t queried = vm_region_64(mach_task_self(), &region, &regionSize,
                 VM_REGION_BASIC_INFO_64, (vm_region_info_t)&info, &infoCount, &object);
             if (object != MACH_PORT_NULL) mach_port_deallocate(mach_task_self(), object);
             if (queried != KERN_SUCCESS || region > page) { free(original); continue; }

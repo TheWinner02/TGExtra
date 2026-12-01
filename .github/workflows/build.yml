@@ -178,6 +178,13 @@ jobs:
                 perl "$THEOS/vendor/logos/bin/logos.pl" -c generator=internal Sources/tgapi/Hooks.xm > "$RUNNER_TEMP/tgextra-privacy-hooks.mm"
                 xcrun --sdk iphoneos clang++ -fobjc-arc -fsyntax-only -arch arm64 -mios-version-min=14.0 -x objective-c++ -I Sources/tgapi -I Sources/tgapiC/include "$RUNNER_TEMP/tgextra-privacy-hooks.mm"
 
+            - name: Check native network bridge with the package SDK
+              shell: bash
+              run: |
+                for arch in arm64 arm64e; do
+                  xcrun --sdk iphoneos clang -fobjc-arc -fsyntax-only -arch "$arch" -mios-version-min=14.0 -isysroot "$THEOS/sdks/iPhoneOS16.5.sdk" -I Sources/tgapiC/include Sources/tgapi/NetworkServiceHooks.m
+                done
+
             - name: Build Package
               shell: bash
               run: |
