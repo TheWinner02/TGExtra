@@ -1,0 +1,460 @@
+{
+  "referenceCommit": "d984fdb",
+  "ipaSha256": "6bf3a8191807c89b35e32e923d6193df2ebe9ace5fee156cb43b9fe91fc1cfa6",
+  "kind": "static feature review, not runtime certification",
+  "nativeSchema": {
+    "format": "TLS1/v3",
+    "compressedOffset": "0xce3c08",
+    "decodedSize": 346190,
+    "constructors": 1776,
+    "functions": 889
+  },
+  "rpc": [
+    {
+      "name": "account.updateStatus",
+      "configuredId": "0x6628562c",
+      "nativeId": "0x6628562c",
+      "matches": true,
+      "fields": [
+        "offline"
+      ]
+    },
+    {
+      "name": "messages.setTyping",
+      "configuredId": "0x58943ee2",
+      "nativeId": "0x58943ee2",
+      "matches": true,
+      "fields": [
+        "flags",
+        "peer",
+        "topMsgId",
+        "action"
+      ]
+    },
+    {
+      "name": "messages.readHistory",
+      "configuredId": "0xe306d3a",
+      "nativeId": "0xe306d3a",
+      "matches": true,
+      "fields": [
+        "peer",
+        "maxId"
+      ]
+    },
+    {
+      "name": "messages.readDiscussion",
+      "configuredId": "0xf731a9f4",
+      "nativeId": "0xf731a9f4",
+      "matches": true,
+      "fields": [
+        "peer",
+        "msgId",
+        "readMaxId"
+      ]
+    },
+    {
+      "name": "stories.readStories",
+      "configuredId": "0xa556dac8",
+      "nativeId": "0xa556dac8",
+      "matches": true,
+      "fields": [
+        "peer",
+        "maxId"
+      ]
+    },
+    {
+      "name": "messages.getSponsoredMessages",
+      "configuredId": "0x3d6ce850",
+      "nativeId": "0x3d6ce850",
+      "matches": true,
+      "fields": [
+        "flags",
+        "peer",
+        "msgId"
+      ]
+    },
+    {
+      "name": "messages.sendScreenshotNotification",
+      "configuredId": "0xa1405817",
+      "nativeId": "0xa1405817",
+      "matches": true,
+      "fields": [
+        "peer",
+        "replyTo",
+        "randomId"
+      ]
+    },
+    {
+      "name": "messages.readMessageContents",
+      "configuredId": "0x36a73f77",
+      "nativeId": "0x36a73f77",
+      "matches": true,
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "name": "channels.readHistory",
+      "configuredId": "0xcc104937",
+      "nativeId": "0xcc104937",
+      "matches": true,
+      "fields": [
+        "channel",
+        "maxId"
+      ]
+    }
+  ],
+  "activityActions": [
+    {
+      "preferenceConstant": "kActionIDTyping",
+      "name": "sendMessageTypingAction",
+      "configuredId": "0x16bf744e",
+      "nativeId": "0x16bf744e",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDRecordingVideo",
+      "name": "sendMessageRecordVideoAction",
+      "configuredId": "0xa187d66f",
+      "nativeId": "0xa187d66f",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDUploadingVideo",
+      "name": "sendMessageUploadVideoAction",
+      "configuredId": "0xe9763aec",
+      "nativeId": "0xe9763aec",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDRecordingAudio",
+      "name": "sendMessageRecordAudioAction",
+      "configuredId": "0xd52f73f7",
+      "nativeId": "0xd52f73f7",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDUploadingVoice",
+      "name": "sendMessageUploadAudioAction",
+      "configuredId": "0xf351d7ab",
+      "nativeId": "0xf351d7ab",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDUploadingPhoto",
+      "name": "sendMessageUploadPhotoAction",
+      "configuredId": "0xd1d34a26",
+      "nativeId": "0xd1d34a26",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDUploadingFile",
+      "name": "sendMessageUploadDocumentAction",
+      "configuredId": "0xaa0cd9e4",
+      "nativeId": "0xaa0cd9e4",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDChoosingLocation",
+      "name": "sendMessageGeoLocationAction",
+      "configuredId": "0x176f8ba1",
+      "nativeId": "0x176f8ba1",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDChoosingContact",
+      "name": "sendMessageChooseContactAction",
+      "configuredId": "0x628cbc6f",
+      "nativeId": "0x628cbc6f",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDPlayingGame",
+      "name": "sendMessageGamePlayAction",
+      "configuredId": "0xdd6a8f48",
+      "nativeId": "0xdd6a8f48",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDRecordingRoundVideo",
+      "name": "sendMessageRecordRoundAction",
+      "configuredId": "0x88f27fbc",
+      "nativeId": "0x88f27fbc",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDUploadingRoundVideo",
+      "name": "sendMessageUploadRoundAction",
+      "configuredId": "0x243e1c66",
+      "nativeId": "0x243e1c66",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDSpeakingInGroupCall",
+      "name": "speakingInGroupCallAction",
+      "configuredId": "0xd92c2285",
+      "nativeId": "0xd92c2285",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDReserverHistoryImport",
+      "name": "sendMessageHistoryImportAction",
+      "configuredId": "0xdbda9246",
+      "nativeId": "0xdbda9246",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDChoosingSticker",
+      "name": "sendMessageChooseStickerAction",
+      "configuredId": "0xb05ac6b1",
+      "nativeId": "0xb05ac6b1",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDEmojiInteraction",
+      "name": "sendMessageEmojiInteraction",
+      "configuredId": "0x25972bcb",
+      "nativeId": "0x25972bcb",
+      "matches": true
+    },
+    {
+      "preferenceConstant": "kActionIDEmojiAcknowledgement",
+      "name": "sendMessageEmojiInteractionSeen",
+      "configuredId": "0xb665902e",
+      "nativeId": "0xb665902e",
+      "matches": true
+    }
+  ],
+  "localParserConstructors": [
+    {
+      "name": "Chat.channel",
+      "localId": "0x7482147e",
+      "nativeId": "0x7ad15240",
+      "matches": false
+    },
+    {
+      "name": "Chat.channelForbidden",
+      "localId": "0x17d493d5",
+      "nativeId": "0x17d493d5",
+      "matches": true
+    },
+    {
+      "name": "Chat.chat",
+      "localId": "0x41cbf256",
+      "nativeId": "0x41cbf256",
+      "matches": true
+    },
+    {
+      "name": "Chat.chatForbidden",
+      "localId": "0x6592a1a7",
+      "nativeId": "0x6592a1a7",
+      "matches": true
+    },
+    {
+      "name": "Message.message",
+      "localId": "0xeabcdd4d",
+      "nativeId": "0x7600b9d3",
+      "matches": false
+    },
+    {
+      "name": "Message.messageEmpty",
+      "localId": "0x90a6ca84",
+      "nativeId": "0x90a6ca84",
+      "matches": true
+    },
+    {
+      "name": "Message.messageService",
+      "localId": "0xd3d28540",
+      "nativeId": "0x7a800e0a",
+      "matches": false
+    },
+    {
+      "name": "User.user",
+      "localId": "0x20b1422",
+      "nativeId": "0xb1b8cc83",
+      "matches": false
+    },
+    {
+      "name": "User.userEmpty",
+      "localId": "0xd3bc4b7a",
+      "nativeId": "0xd3bc4b7a",
+      "matches": true
+    },
+    {
+      "name": "messages.Messages.channelMessages",
+      "localId": "0xc776ba4e",
+      "nativeId": "0xc776ba4e",
+      "matches": true
+    },
+    {
+      "name": "messages.Messages.messages",
+      "localId": "0x8c718e87",
+      "nativeId": "0x1d73e7ea",
+      "matches": false
+    },
+    {
+      "name": "messages.Messages.messagesSlice",
+      "localId": "0x3a54685e",
+      "nativeId": "0x5f206716",
+      "matches": false
+    },
+    {
+      "name": "messages.SponsoredMessages.sponsoredMessages",
+      "localId": "0xc9ee1d87",
+      "nativeId": "0x9aa4ce9f",
+      "matches": false
+    },
+    {
+      "name": "messages.SponsoredMessages.sponsoredMessagesEmpty",
+      "localId": "0x1839490f",
+      "nativeId": "0x1839490f",
+      "matches": true
+    }
+  ],
+  "updateAndResponseConstructors": [
+    {
+      "name": "updateDeleteMessages",
+      "configuredId": "0xa20db0e5",
+      "nativeId": "0xa20db0e5",
+      "matches": true,
+      "fields": [
+        "messages",
+        "pts",
+        "ptsCount"
+      ]
+    },
+    {
+      "name": "updateDeleteChannelMessages",
+      "configuredId": "0xc32d5b12",
+      "nativeId": "0xc32d5b12",
+      "matches": true,
+      "fields": [
+        "channelId",
+        "messages",
+        "pts",
+        "ptsCount"
+      ]
+    },
+    {
+      "name": "boolTrue",
+      "configuredId": "0x997275b5",
+      "nativeId": "0x997275b5",
+      "matches": true,
+      "fields": []
+    },
+    {
+      "name": "affectedMessages",
+      "configuredId": "0x84d19185",
+      "nativeId": "0x84d19185",
+      "matches": true,
+      "fields": [
+        "pts",
+        "ptsCount"
+      ]
+    },
+    {
+      "name": "sponsoredMessagesEmpty",
+      "configuredId": "0x1839490f",
+      "nativeId": "0x1839490f",
+      "matches": true,
+      "fields": []
+    },
+    {
+      "name": "updates",
+      "configuredId": "0x74ae4240",
+      "nativeId": "0x74ae4240",
+      "matches": true,
+      "fields": [
+        "updates",
+        "users",
+        "chats",
+        "date",
+        "seq"
+      ]
+    }
+  ],
+  "silentSendRpc": [
+    {
+      "name": "messages.sendMessage",
+      "nativeId": "0xfef48f62",
+      "configured": true
+    },
+    {
+      "name": "messages.sendMedia",
+      "nativeId": "0x330e77f",
+      "configured": true
+    },
+    {
+      "name": "messages.sendMultiMedia",
+      "nativeId": "0x1bf89d74",
+      "configured": true
+    },
+    {
+      "name": "messages.forwardMessages",
+      "nativeId": "0x13704a7c",
+      "configured": true
+    },
+    {
+      "name": "messages.sendInlineBotResult",
+      "nativeId": "0xc0cf7646",
+      "configured": true
+    }
+  ],
+  "additionalDraftActions": [
+    {
+      "name": "sendMessageTextDraftAction",
+      "id": "0x3630b85a",
+      "fields": [
+        "flags",
+        "randomId",
+        "text"
+      ],
+      "policy": "block when disableTypingStatus is enabled"
+    },
+    {
+      "name": "inputSendMessageRichMessageDraftAction",
+      "id": "0xa937c7be",
+      "fields": [
+        "flags",
+        "randomId",
+        "richMessage"
+      ],
+      "policy": "block when disableTypingStatus is enabled"
+    },
+    {
+      "name": "sendMessageRichMessageDraftAction",
+      "id": "0x52564893",
+      "fields": [
+        "flags",
+        "randomId",
+        "richMessage"
+      ],
+      "policy": "block when disableTypingStatus is enabled"
+    },
+    {
+      "name": "sendMessageStopDraftAction",
+      "id": "0xfbf902b0",
+      "fields": [
+        "randomId"
+      ],
+      "policy": "allow to clear previously shared draft"
+    }
+  ],
+  "localCorrections": {
+    "status": "implemented locally; native tests pending macOS",
+    "nativeCopyProtection": [
+      "Message.isCopyProtected",
+      "Peer.isCopyProtectionEnabled",
+      "EnginePeer.isCopyProtectionEnabled"
+    ],
+    "parserBypass": "only when all three native hooks are installed in the current process",
+    "arm64e": "native copy adapter disabled; legacy path retained",
+    "staticChecks": {
+      "passed": 84,
+      "total": 84
+    },
+    "ciRun": 50832700510,
+    "ciFailure": "Homebrew OpenSSL 1.1 prefix symlinks conflict with OpenSSL 3",
+    "networkCarrierCI": "all four producer variants passed at -Onone and -O"
+  }
+}

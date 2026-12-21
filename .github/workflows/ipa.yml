@@ -45,7 +45,7 @@ jobs:
       - name: Configure Theos
         shell: bash
         run: |
-          brew install make ldid
+          bash scripts/install-build-tools.sh
           echo "THEOS=$GITHUB_WORKSPACE/theos" >> "$GITHUB_ENV"
           echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
 
@@ -101,6 +101,7 @@ jobs:
             SideloadFix.dylib
             NSEFix.dylib
             com.choco.tg_*_iphoneos-arm.deb
+            scripts/install-build-tools.sh
 
   inject:
     name: Inject TGExtra + Sideload & NSE Fix
@@ -126,7 +127,7 @@ jobs:
 
       - name: Install ldid
         run: |
-           brew install ldid
+           bash dependencies/scripts/install-build-tools.sh ldid
 
       - name: Inject TGExtra + SideloadFix + NSEFix into IPA
         run: |

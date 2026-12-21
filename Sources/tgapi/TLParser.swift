@@ -1,4 +1,5 @@
 import Foundation
+import tgapiC
 
 @objc(TLParser)
 class TLParser: NSObject {
@@ -119,6 +120,10 @@ class TLParser: NSObject {
     }
 
 	@objc static func handleResponse(_ data: NSData, functionID : NSNumber) -> NSData? {
+
+        // The native UI checks work for both cached and newly loaded messages.
+        // Do not decode/re-encode a newer TL layer with the embedded old parser.
+        if TGExtraUsesNativeCopyProtection() != 0 { return data }
 		
 		let buffer1 = Buffer(nsData: data)
 		let reader = BufferReader(buffer1)

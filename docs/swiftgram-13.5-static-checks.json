@@ -250,6 +250,26 @@
       "detail": ""
     },
     {
+      "check": "Native protection UI binding $s7Postbox7MessageC12TelegramCoreE15isCopyProtectedSbyF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Native protection UI binding $s7Postbox4PeerP12TelegramCoreE23isCopyProtectionEnabledSbvg",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Native protection UI binding $s12TelegramCore10EnginePeerO23isCopyProtectionEnabledSbvg",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Native EnginePeer single-word ABI",
+      "passed": true,
+      "detail": "(513, 8, 8)"
+    },
+    {
       "check": "Service requirement is an instance method",
       "passed": true,
       "detail": "0x11"

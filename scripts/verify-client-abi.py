@@ -122,6 +122,19 @@ def verify(ipa, extended=False):
             main = module.MachO(archive.read(executable), executable)
             check("Main executable contains arm64 slice", ["0x100000c", 0] in main.architectures)
             check("Main executable decrypted", bool(main.encryption) and all(x["cryptid"] == 0 for x in main.encryption))
+            for symbol in (
+                "$s7Postbox7MessageC12TelegramCoreE15isCopyProtectedSbyF",
+                "$s7Postbox4PeerP12TelegramCoreE23isCopyProtectionEnabledSbvg",
+                "$s12TelegramCore10EnginePeerO23isCopyProtectionEnabledSbvg"):
+                check("Native protection UI binding " + symbol, symbol in core.exports and symbol in ui.imports)
+            engine_metadata = core.exports.get("$s12TelegramCore10EnginePeerON")
+            engine_layout = None
+            if engine_metadata:
+                kind = struct.unpack_from("<Q", core.data, core.off(engine_metadata, 8))[0]
+                witnesses = core.pointer(engine_metadata - 8)
+                size, stride = struct.unpack_from("<QQ", core.data, core.off(witnesses + 64, 16))
+                engine_layout = (kind, size, stride)
+            check("Native EnginePeer single-word ABI", engine_layout == (0x201, 8, 8), str(engine_layout))
             if protocol:
                 flags = struct.unpack_from("<I", core.data, core.off(protocol + 24 + 12 * signature, 4))[0]
                 check("Service requirement is an instance method", flags & 0xf == 1 and flags & 0x10 != 0, hex(flags))

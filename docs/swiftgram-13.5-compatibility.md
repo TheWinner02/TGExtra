@@ -1,6 +1,8 @@
 # Swiftgram 13.5: verifica di compatibilita
 
-Stato: correzione locale implementata su `dev`, a partire dal commit `16815c6`. Ora passano **80 controlli statici su 80**. Prima della correzione ne passavano 79: il fallimento identificava una differenza effettiva nel layout delle risposte. I test ABI macOS sono stati estesi ma non eseguiti su questo host Windows; compilazione iOS e prova sul dispositivo restano necessarie.
+Aggiornamento: i [controlli mirati per funzione](swiftgram-13.5-feature-review.md) hanno portato a correzioni locali aggiuntive per i controlli nativi dei contenuti protetti e le nuove bozze. Ora passano **84 controlli statici su 84** (80 prima di aggiungere i quattro controlli della protezione nativa).
+
+Il carrier di rete corretto nel commit `d984fdb` ha superato i test ABI macOS nel run 50832700510, con quattro producer e due livelli di ottimizzazione. La build si e poi fermata nel setup Homebrew per un conflitto dei link OpenSSL: aggiunta una correzione a entrambi i workflow. I nuovi test di bozze/protezione e i pacchetti iOS devono ancora essere compilati; su questo host Windows manca la toolchain Apple. La prova sul dispositivo resta necessaria.
 
 ## Binario esaminato
 
@@ -43,7 +45,7 @@ I riferimenti simbolici importati di Int32 e Int64 sono stati risolti tramite i 
 
 Le risposte locali del formato esteso inizializzano transmissions, answeredMessageId e chainedToMessageId a zero: non rappresentano trasmissioni al server. Un formato sconosciuto resta bloccato prima della chiamata. Il controllo non e stato rimosso o ridotto al solo numero dei campi.
 
-Prima della correzione, le richieste bloccate dalle policy privacy e annunci restavano senza completamento per il rifiuto del formato a sei campi. Questo era dedotto dal percorso del codice, senza esecuzione dell'app. Il nuovo percorso e implementato; il funzionamento effettivo deve ancora essere confermato dai test nativi e sul dispositivo.
+Prima della correzione, le richieste bloccate dalle policy privacy e annunci restavano senza completamento per il rifiuto del formato a sei campi. Questo era dedotto dal percorso del codice, senza esecuzione dell'app. Il nuovo percorso e implementato; i test nativi del carrier ora passano, mentre il funzionamento effettivo nell'app richiede ancora la prova sul dispositivo.
 
 ## Copertura delle altre funzioni
 
@@ -60,7 +62,7 @@ Prima della correzione, le richieste bloccate dalle policy privacy e annunci res
 | Spoiler | Chiavi degli attributi di testo presenti; campi media/overlay, `MediaDustNode.tap:`, `revealOnTap` e `isRevealed` presenti | Rendering durante scrolling, riuso celle e apertura media da verificare |
 | Conferma chiamate e accesso al menu | Presenti `ASControlNode.sendActionsForControlEvents:withEvent:`, nodi tab/profilo e `TGLocalization` | Posizione dei pulsanti, gesture ed etichette di accessibilita dipendono dalla UI in esecuzione |
 | Selezione file e posizione | Classi legacy del document picker e relativi selector presenti; callback `DeviceLocationManager.locationManager:didUpdateLocations:` presente | Permessi File, consegna callback e posizione effettiva richiedono il dispositivo |
-| Salvataggio contenuti protetti | Disponibile il percorso di filtro delle risposte, distinto dal completamento locale | Alcuni hook ObjC legacy (`isCopyProtected`, `copyProtectionEnabled`, alias `ChatMessageItem`/`ApiChat`) non sono presenti come metodi/classi con quei nomi: non provano il funzionamento. La compatibilita del parser TL incorporato con le risposte attuali non e certificata |
+| Salvataggio contenuti protetti | Aggiunti hook dei tre controlli Swift nativi, verificati export/import UI e layout EnginePeer | Parser legacy non allineato, bypassato solo con tutti e tre gli hook attivi; nuovo fixture e comportamento su dispositivo ancora da verificare. Adattatore arm64e non disponibile |
 
 Le classi Swift modulari sono state riconosciute anche nei nomi ObjC mangled, per esempio `ChatMessageInteractiveMediaNode.ChatMessageInteractiveMediaNode` e `InvisibleInkDustNode.MediaDustNode`.
 
@@ -79,12 +81,12 @@ Le classi Swift modulari sono state riconosciute anche nei nomi ObjC mangled, pe
 python scripts/verify-client-abi.py "C:/Users/u1645/Downloads/app.swiftgram.ios-13.5-eeveedecrypter.ipa" --extended --output docs/swiftgram-13.5-static-checks.json
 ```
 
-L'exit code ottenuto per questa IPA e **0**, con 80/80 controlli statici. Il controllo normale, senza `--extended`, mantiene i 38 prerequisiti precedenti. Il controllo del layout delle risposte ora verifica tipi, offset, dimensione, stride e allineamento dei due formati supportati. I controlli estesi aggiungono export esatti, percorsi riflessi e selector UI/trasporto; nessuno di questi controlli esegue l'app.
+L'exit code ottenuto per questa IPA e **0**, con 84/84 controlli statici. Il controllo normale, senza `--extended`, mantiene i 38 prerequisiti precedenti. Il controllo del layout delle risposte ora verifica tipi, offset, dimensione, stride e allineamento dei due formati supportati. I controlli estesi aggiungono export esatti, percorsi riflessi e selector UI/trasporto; nessuno di questi controlli esegue l'app.
 
 Il fixture macOS copre quattro moduli TelegramCore separati: formato precedente, formato esteso, formato esteso con transmissions di tipo Double (stesso ingombro ma tipo errato), formato esteso con un campo aggiuntivo. Gli stessi consumer vengono eseguiti con -Onone e -O contro tutte le varianti. I formati supportati devono completare la risposta una sola volta; quelli sconosciuti devono restare bloccati senza inoltro al motore. Vengono controllati anche i valori di telemetria del nuovo formato.
 
-Eseguire su macOS `bash scripts/test-network-service-abi.sh`, poi la compilazione dei pacchetti e la regressione sul dispositivo. Questi test nativi non sono stati eseguiti localmente: su questo host mancano swiftc e la toolchain Apple. La compatibilita di tutti gli identificativi e payload RPC/TL non e certificata dall'ispezione dei simboli.
+Eseguire su macOS `bash scripts/test-network-service-abi.sh`, poi la compilazione dei pacchetti e la regressione sul dispositivo. I test del carrier sono passati in CI; i nuovi test della policy bozze e dei controlli protetti restano da eseguire. Nessun test nativo e stato eseguito localmente: su questo host mancano swiftc e la toolchain Apple. La compatibilita di tutti gli identificativi e payload RPC/TL non e certificata dall'ispezione dei simboli.
 
-Modifiche locali: adattatore di completamento, fixture/test ABI, lettore dei metadata/bindings e rapporti statici. Non sono stati eseguiti commit, push o workflow. La precedente build verde non certifica queste nuove modifiche o Swiftgram 13.5.
+Modifiche locali successive a `d984fdb`: policy bozze, controlli nativi di protezione, relativi fixture/test, setup Homebrew, verifiche e rapporti statici. Non sono stati eseguiti commit o push per queste modifiche. I test precedenti non certificano queste aggiunte o tutte le funzioni di Swiftgram 13.5.
 
 Il limite dell'adattatore della nuova rete nei processi arm64e rimane invariato. Questa IPA arm64 non permette di verificarlo o risolverlo.

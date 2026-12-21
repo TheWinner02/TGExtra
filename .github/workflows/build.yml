@@ -51,6 +51,17 @@ jobs:
               run: |
                 bash scripts/test-network-service-abi.sh
 
+            - name: Test typing and draft privacy policy
+              shell: bash
+              run: |
+                clang -fobjc-arc -framework Foundation Sources/tgapi/TypingActivityPolicy.m scripts/test-typing-activity-policy.m -o "$RUNNER_TEMP/tgextra-typing-tests"
+                "$RUNNER_TEMP/tgextra-typing-tests"
+
+            - name: Test native content protection ABI
+              shell: bash
+              run: |
+                bash scripts/test-copy-protection-abi.sh
+
             - name: Test all supported translations
               shell: bash
               run: |
@@ -162,7 +173,7 @@ jobs:
             - name: Configure Theos
               shell: bash
               run: |
-                brew install make ldid
+                bash scripts/install-build-tools.sh
                 echo "THEOS=$GITHUB_WORKSPACE/theos" >> "$GITHUB_ENV"
                 echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
 
@@ -178,11 +189,12 @@ jobs:
                 perl "$THEOS/vendor/logos/bin/logos.pl" -c generator=internal Sources/tgapi/Hooks.xm > "$RUNNER_TEMP/tgextra-privacy-hooks.mm"
                 xcrun --sdk iphoneos clang++ -fobjc-arc -fsyntax-only -arch arm64 -mios-version-min=14.0 -x objective-c++ -I Sources/tgapi -I Sources/tgapiC/include "$RUNNER_TEMP/tgextra-privacy-hooks.mm"
 
-            - name: Check native network bridge with the package SDK
+            - name: Check native Swift bridges with the package SDK
               shell: bash
               run: |
                 for arch in arm64 arm64e; do
                   xcrun --sdk iphoneos clang -fobjc-arc -fsyntax-only -arch "$arch" -mios-version-min=14.0 -isysroot "$THEOS/sdks/iPhoneOS16.5.sdk" -I Sources/tgapiC/include Sources/tgapi/NetworkServiceHooks.m
+                  xcrun --sdk iphoneos clang -fobjc-arc -fsyntax-only -arch "$arch" -mios-version-min=14.0 -isysroot "$THEOS/sdks/iPhoneOS16.5.sdk" -I Sources/tgapiC/include Sources/tgapi/NativeCopyProtection.m Sources/tgapi/TypingActivityPolicy.m
                 done
 
             - name: Build Package

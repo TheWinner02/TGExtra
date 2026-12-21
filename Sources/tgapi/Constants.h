@@ -1,5 +1,4 @@
 #import <Foundation/Foundation.h>
-#import <UIKit/UIKit.h>
 
 #define kAccountUpdateOnlineStatus 1713919532
 #define kMessagesSetTypingAction 1486110434
@@ -29,6 +28,10 @@
 #define kActionIDChoosingSticker       -1336228175                     // .sendMessageChooseStickerAction
 #define kActionIDEmojiInteraction      630664139                       // .sendMessageEmojiInteraction
 #define kActionIDEmojiAcknowledgement -1234857938                      // .sendMessageEmojiInteractionSeen
+#define kActionIDTextDraft             ((int32_t)0x3630b85a)
+#define kActionIDInputRichDraft        ((int32_t)0xa937c7be)
+#define kActionIDRichDraft             ((int32_t)0x52564893)
+#define kActionIDStopDraft             ((int32_t)0xfbf902b0)
 
 #define kDisableOnlineStatus @"disableOnlineStatus"
 
