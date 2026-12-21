@@ -5,6 +5,15 @@
 #import <string.h>
 #import "../tgapiC/include/Tweak.h"
 
+static int installedProtectionHooks;
+
+int TGExtraUsesNativeCopyProtection(void) {
+    return __atomic_load_n(&installedProtectionHooks, __ATOMIC_ACQUIRE) == 3;
+}
+
+// The native adapter is intentionally unavailable for authenticated calls.
+// Exclude its private implementation as well as its installation on arm64e.
+#if !__has_feature(ptrauth_calls)
 // Match the native Swift lowering, including the dedicated context register
 // for class-bound self. EnginePeer is a direct single-word tagged enum. No
 // Postbox fields, database records or serialized TL objects are mutated here.
@@ -18,11 +27,6 @@ typedef bool __attribute__((swiftcall)) (*EnginePeerProtection)(uintptr_t peer);
 static void *originalMessage;
 static void *originalPeer;
 static void *originalEnginePeer;
-static int installedProtectionHooks;
-
-int TGExtraUsesNativeCopyProtection(void) {
-    return __atomic_load_n(&installedProtectionHooks, __ATOMIC_ACQUIRE) == 3;
-}
 
 static BOOL TGExtraAllowProtectedContent(void) {
     return [[NSUserDefaults standardUserDefaults] boolForKey:@"disableForwardRestriction"];
@@ -55,6 +59,8 @@ static int TGExtraInstallProtection(const char *symbol, void *replacement, void 
     if (rebound > 0) return 1;
     return TGExtraDynamicInterpose(native, replacement) > 0 ? 1 : 0;
 }
+
+#endif // !__has_feature(ptrauth_calls)
 
 int TGExtraInstallNativeCopyProtectionHooks(void) {
 #if __has_feature(ptrauth_calls)

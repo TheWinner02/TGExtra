@@ -111,6 +111,8 @@ Entrambi i workflow usano ora `scripts/install-build-tools.sh`: scollega i vecch
 
 Nel [run 50841024345](https://github.com/TheWinner02/TGExtra/actions/runs/50841024345) i nuovi test bozze e protezione nativa passano. Configure Theos fallisce ancora: `brew unlink openssl@1.1` riporta 0 link rimossi, ma `bin/openssl` punta ancora a `opt/openssl@1.1/bin/openssl`. L'helper ora rimuove anche i link residui `bin/openssl` e `bin/c_rehash`, soltanto se puntano esplicitamente alla vecchia installazione. Verificati con comandi simulati i target assoluti/relativi, la conservazione di target diversi e file normali, l'installazione di solo ldid e la propagazione degli errori. Serve una nuova esecuzione su macOS per confermare il setup completo.
 
+Nel [run 50845159375](https://github.com/TheWinner02/TGExtra/actions/runs/50845159375) il setup Homebrew/Theos passa. Build Package fallisce invece con quattro `-Werror,-Wunused-function` nel nuovo adattatore su arm64e: il ramo di installazione era escluso, ma i relativi helper restavano compilati. La correzione locale esclude anche gli helper quando `ptrauth_calls` e attivo, mantenendo le due funzioni pubbliche e il ritorno legacy. Il controllo preliminare dei bridge ora abilita `-Werror=unused-function` per entrambe le architetture. La nuova compilazione macOS resta da eseguire.
+
 ## Riproduzione e limiti
 
 ```powershell

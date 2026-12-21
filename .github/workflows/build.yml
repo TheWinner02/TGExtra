@@ -194,7 +194,7 @@ jobs:
               run: |
                 for arch in arm64 arm64e; do
                   xcrun --sdk iphoneos clang -fobjc-arc -fsyntax-only -arch "$arch" -mios-version-min=14.0 -isysroot "$THEOS/sdks/iPhoneOS16.5.sdk" -I Sources/tgapiC/include Sources/tgapi/NetworkServiceHooks.m
-                  xcrun --sdk iphoneos clang -fobjc-arc -fsyntax-only -arch "$arch" -mios-version-min=14.0 -isysroot "$THEOS/sdks/iPhoneOS16.5.sdk" -I Sources/tgapiC/include Sources/tgapi/NativeCopyProtection.m Sources/tgapi/TypingActivityPolicy.m
+                  xcrun --sdk iphoneos clang -fobjc-arc -fsyntax-only -Werror=unused-function -arch "$arch" -mios-version-min=14.0 -isysroot "$THEOS/sdks/iPhoneOS16.5.sdk" -I Sources/tgapiC/include Sources/tgapi/NativeCopyProtection.m Sources/tgapi/TypingActivityPolicy.m
                 done
 
             - name: Build Package
