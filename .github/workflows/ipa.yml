@@ -106,7 +106,7 @@ jobs:
   inject:
     name: Inject TGExtra + Sideload & NSE Fix
     needs: prepareDependencies
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       IPA_BUNDLE_ID: ${{ needs.prepareDependencies.outputs.ipa_bundle_id }}
       IPA_VERSION: ${{ needs.prepareDependencies.outputs.ipa_version }}
@@ -194,7 +194,7 @@ jobs:
   patch:
     name: Patch injected IPA
     needs: [prepareDependencies, inject]
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       IPA_BUNDLE_ID: ${{ needs.prepareDependencies.outputs.ipa_bundle_id }}
       IPA_VERSION: ${{ needs.prepareDependencies.outputs.ipa_version }}
@@ -255,7 +255,7 @@ jobs:
     name: Update GitHub Release
     if: inputs.publish_release && github.ref_name == github.event.repository.default_branch
     needs: [prepareDependencies, inject, patch]
-    runs-on: macos-15
+    runs-on: macos-15-intel
     permissions:
       contents: write
     env:
@@ -327,7 +327,7 @@ jobs:
     name: Cleanup
     if: always() && inputs.publish_release && github.ref_name == github.event.repository.default_branch
     needs: [prepareDependencies, inject, patch, updateRelease]
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Delete build artifacts
         uses: geekyeggo/delete-artifact@v6
