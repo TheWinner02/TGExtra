@@ -16,7 +16,7 @@ on:
 jobs:
   prepareDependencies:
     name: Prepare Dependencies
-    runs-on: macos-15
+    runs-on: macos-15-intel
     outputs:
       ipa_app_name: ${{ steps.extractIPA.outputs.ipa_app_name }}
       ipa_bundle_id: ${{ steps.extractIPA.outputs.ipa_bundle_id }}

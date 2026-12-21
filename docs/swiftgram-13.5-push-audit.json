@@ -1,0 +1,213 @@
+{
+  "input": "app.swiftgram.ios-13.5-eeveedecrypter.ipa",
+  "sha256": "6bf3a8191807c89b35e32e923d6193df2ebe9ace5fee156cb43b9fe91fc1cfa6",
+  "scope": "Read-only plist and embedded entitlement inspection. Does not verify signatures, certificate trust, profile authorization or runtime push delivery.",
+  "bundles": [
+    {
+      "path": "Payload/Swiftgram.app/",
+      "bundleId": "app.swiftgram.ios",
+      "version": "13.5",
+      "extensionPoint": null,
+      "backgroundModes": [
+        "audio",
+        "fetch",
+        "location",
+        "remote-notification",
+        "voip",
+        "processing",
+        "screen-capture"
+      ],
+      "embeddedProvisioningProfile": false,
+      "entitlements": {
+        "aps-environment": "production",
+        "application-identifier": "XQN86NH3QN.app.swiftgram.ios",
+        "com.apple.security.application-groups": [
+          "group.app.swiftgram.ios"
+        ],
+        "com.apple.developer.usernotifications.communication": true,
+        "com.apple.developer.usernotifications.filtering": true
+      },
+      "signatureBlobTypes": [
+        "0xfade0c02",
+        "0xfade0c01",
+        "0xfade7171",
+        "0xfade7172",
+        "0xfade0c02",
+        "0xfade0b01"
+      ]
+    },
+    {
+      "path": "Payload/Swiftgram.app/PlugIns/BroadcastUploadExtension.appex/",
+      "bundleId": "app.swiftgram.ios.BroadcastUpload",
+      "version": "13.5",
+      "extensionPoint": "com.apple.broadcast-services-upload",
+      "backgroundModes": [],
+      "embeddedProvisioningProfile": false,
+      "entitlements": {
+        "application-identifier": "XQN86NH3QN.app.swiftgram.ios.BroadcastUpload",
+        "com.apple.developer.team-identifier": "XQN86NH3QN",
+        "com.apple.security.application-groups": [
+          "group.app.swiftgram.ios"
+        ],
+        "keychain-access-groups": [
+          "XQN86NH3QN.*",
+          "com.apple.token"
+        ]
+      },
+      "signatureBlobTypes": [
+        "0xfade0c02",
+        "0xfade0c01",
+        "0xfade7171",
+        "0xfade7172",
+        "0xfade0c02",
+        "0xfade0b01"
+      ]
+    },
+    {
+      "path": "Payload/Swiftgram.app/PlugIns/IntentsExtension.appex/",
+      "bundleId": "app.swiftgram.ios.SiriIntents",
+      "version": "13.5",
+      "extensionPoint": "com.apple.intents-service",
+      "backgroundModes": [],
+      "embeddedProvisioningProfile": false,
+      "entitlements": {
+        "application-identifier": "XQN86NH3QN.app.swiftgram.ios.SiriIntents",
+        "com.apple.developer.team-identifier": "XQN86NH3QN",
+        "com.apple.security.application-groups": [
+          "group.app.swiftgram.ios"
+        ],
+        "keychain-access-groups": [
+          "XQN86NH3QN.*",
+          "com.apple.token"
+        ]
+      },
+      "signatureBlobTypes": [
+        "0xfade0c02",
+        "0xfade0c01",
+        "0xfade7171",
+        "0xfade7172",
+        "0xfade0c02",
+        "0xfade0b01"
+      ]
+    },
+    {
+      "path": "Payload/Swiftgram.app/PlugIns/NotificationContentExtension.appex/",
+      "bundleId": "app.swiftgram.ios.NotificationContent",
+      "version": "13.5",
+      "extensionPoint": "com.apple.usernotifications.content-extension",
+      "backgroundModes": [],
+      "embeddedProvisioningProfile": false,
+      "entitlements": {
+        "application-identifier": "XQN86NH3QN.app.swiftgram.ios.NotificationContent",
+        "com.apple.developer.team-identifier": "XQN86NH3QN",
+        "com.apple.security.application-groups": [
+          "group.app.swiftgram.ios"
+        ],
+        "keychain-access-groups": [
+          "XQN86NH3QN.*",
+          "com.apple.token"
+        ]
+      },
+      "signatureBlobTypes": [
+        "0xfade0c02",
+        "0xfade0c01",
+        "0xfade7171",
+        "0xfade7172",
+        "0xfade0c02",
+        "0xfade0b01"
+      ]
+    },
+    {
+      "path": "Payload/Swiftgram.app/PlugIns/NotificationServiceExtensionv1.appex/",
+      "bundleId": "app.swiftgram.ios.NotificationService",
+      "version": "13.5",
+      "extensionPoint": "com.apple.usernotifications.service",
+      "backgroundModes": [],
+      "embeddedProvisioningProfile": false,
+      "entitlements": {
+        "application-identifier": "XQN86NH3QN.app.swiftgram.ios.NotificationService",
+        "com.apple.developer.team-identifier": "XQN86NH3QN",
+        "com.apple.security.application-groups": [
+          "group.app.swiftgram.ios"
+        ],
+        "keychain-access-groups": [
+          "XQN86NH3QN.*",
+          "com.apple.token"
+        ],
+        "com.apple.developer.usernotifications.filtering": true
+      },
+      "signatureBlobTypes": [
+        "0xfade0c02",
+        "0xfade0c01",
+        "0xfade7171",
+        "0xfade7172",
+        "0xfade0c02",
+        "0xfade0b01"
+      ]
+    },
+    {
+      "path": "Payload/Swiftgram.app/PlugIns/ShareExtension.appex/",
+      "bundleId": "app.swiftgram.ios.Share",
+      "version": "13.5",
+      "extensionPoint": "com.apple.share-services",
+      "backgroundModes": [],
+      "embeddedProvisioningProfile": false,
+      "entitlements": {
+        "application-identifier": "XQN86NH3QN.app.swiftgram.ios.Share",
+        "com.apple.security.application-groups": [
+          "group.app.swiftgram.ios"
+        ]
+      },
+      "signatureBlobTypes": [
+        "0xfade0c02",
+        "0xfade0c01",
+        "0xfade7171",
+        "0xfade7172",
+        "0xfade0c02",
+        "0xfade0b01"
+      ]
+    },
+    {
+      "path": "Payload/Swiftgram.app/PlugIns/WidgetExtension.appex/",
+      "bundleId": "app.swiftgram.ios.Widget",
+      "version": "13.5",
+      "extensionPoint": "com.apple.widgetkit-extension",
+      "backgroundModes": [],
+      "embeddedProvisioningProfile": false,
+      "entitlements": {
+        "application-identifier": "XQN86NH3QN.app.swiftgram.ios.Widget",
+        "com.apple.developer.team-identifier": "XQN86NH3QN",
+        "com.apple.security.application-groups": [
+          "group.app.swiftgram.ios"
+        ],
+        "keychain-access-groups": [
+          "XQN86NH3QN.*",
+          "com.apple.token"
+        ]
+      },
+      "signatureBlobTypes": [
+        "0xfade0c02",
+        "0xfade0c01",
+        "0xfade7171",
+        "0xfade7172",
+        "0xfade0c02",
+        "0xfade0b01"
+      ]
+    }
+  ],
+  "workflowFindings": [
+    {
+      "location": ".github/workflows/ipa.yml:176",
+      "finding": "ldid -S without an entitlement file replaces main-executable entitlements with none; original metadata must be captured before binary modification to preserve it in a future fix."
+    },
+    {
+      "location": ".github/workflows/ipa.yml:167-171,243-244",
+      "finding": "Three explicit injected libraries plus default ipapatch helper. Multiple container URL hooks warrant runtime isolation."
+    }
+  ],
+  "nseFixReleaseAsset": {
+    "sha256": "9fd2fb1dbb8e09e85f57d1a029bb7918778edbd561dff89eb80ebee8c5aad731",
+    "size": 204736,
+    "observation": "Static symbols include a hook of NSFileManager.containerURLForSecurityApplicationGroupIdentifier:. No published implementation found in repository HEAD."
+  }
+}
