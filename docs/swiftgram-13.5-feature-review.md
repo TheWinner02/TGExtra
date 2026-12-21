@@ -101,13 +101,15 @@ La correzione locale intercetta i tre controlli Swift esportati e importati dall
 
 Quando tutti e tre gli hook risultano installati nel processo corrente, `TLParser.handleResponse` lascia intatti i byte originali e non usa il vecchio parser. In caso contrario resta il percorso legacy, con i limiti sopra documentati. Nei processi arm64e il nuovo adattatore non viene installato: la compatibilita non e certificata da questa IPA arm64. I vincoli applicati dal server restano indipendenti dai controlli UI.
 
-Il fixture aggiunto usa i moduli Postbox/TelegramCore separati, il rebinding reale e consumer Swift con `-Onone` e `-O`; verifica anche il ripristino dei controlli dopo la disattivazione e gli otto tag dell'enum. Il fixture non e ancora stato compilato/eseguito su questo host Windows.
+Il fixture aggiunto usa i moduli Postbox/TelegramCore separati, il rebinding reale e consumer Swift con `-Onone` e `-O`; verifica anche il ripristino dei controlli dopo la disattivazione e gli otto tag dell'enum. Il fixture ha superato entrambi i livelli di ottimizzazione nel run 50841024345; nello stesso run passa anche il test della policy bozze. Non e stato eseguito localmente su Windows.
 
 ## Build CI
 
 Nel [run 50832700510](https://github.com/TheWinner02/TGExtra/actions/runs/50832700510) i test del carrier di rete passano per i quattro producer, sia con `-Onone` sia con `-O`. Il job rootful si interrompe durante Configure Theos: Homebrew non riesce a collegare OpenSSL 3 perche `/usr/local/bin/openssl` appartiene a OpenSSL 1.1.
 
 Entrambi i workflow usano ora `scripts/install-build-tools.sh`: scollega i vecchi link OpenSSL 1.1, mantiene i file installati e installa gli strumenti richiesti senza aggiornare quelli gia presenti. Il job di iniezione IPA riceve lo stesso helper tramite l'artifact dependencies. Aggiunti test della policy bozze e dell'ABI dei controlli protetti, oltre al controllo sintattico dei nuovi bridge con l'SDK dei pacchetti.
+
+Nel [run 50841024345](https://github.com/TheWinner02/TGExtra/actions/runs/50841024345) i nuovi test bozze e protezione nativa passano. Configure Theos fallisce ancora: `brew unlink openssl@1.1` riporta 0 link rimossi, ma `bin/openssl` punta ancora a `opt/openssl@1.1/bin/openssl`. L'helper ora rimuove anche i link residui `bin/openssl` e `bin/c_rehash`, soltanto se puntano esplicitamente alla vecchia installazione. Verificati con comandi simulati i target assoluti/relativi, la conservazione di target diversi e file normali, l'installazione di solo ldid e la propagazione degli errori. Serve una nuova esecuzione su macOS per confermare il setup completo.
 
 ## Riproduzione e limiti
 
@@ -117,4 +119,4 @@ python scripts/inspect-native-schema.py "C:/Users/u1645/Downloads/app.swiftgram.
 
 Il nuovo script usa soltanto la libreria standard Python e il lettore Mach-O del repository. Non carica o esegue codice dell'IPA. Le correzioni restano locali su dev: nessun commit o push eseguito.
 
-Prossimo passo: eseguire i nuovi test macOS e compilare i pacchetti, poi provare le opzioni sul dispositivo. Per le altre funzioni non sono emersi ulteriori disallineamenti nei punti controllati; restano i limiti esplicitati nella tabella.
+Prossimo passo: confermare il setup Homebrew corretto e compilare i pacchetti, poi provare le opzioni sul dispositivo. Per le altre funzioni non sono emersi ulteriori disallineamenti nei punti controllati; restano i limiti esplicitati nella tabella.

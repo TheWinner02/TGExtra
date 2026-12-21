@@ -2,7 +2,7 @@
 
 Aggiornamento: i [controlli mirati per funzione](swiftgram-13.5-feature-review.md) hanno portato a correzioni locali aggiuntive per i controlli nativi dei contenuti protetti e le nuove bozze. Ora passano **84 controlli statici su 84** (80 prima di aggiungere i quattro controlli della protezione nativa).
 
-Il carrier di rete corretto nel commit `d984fdb` ha superato i test ABI macOS nel run 50832700510, con quattro producer e due livelli di ottimizzazione. La build si e poi fermata nel setup Homebrew per un conflitto dei link OpenSSL: aggiunta una correzione a entrambi i workflow. I nuovi test di bozze/protezione e i pacchetti iOS devono ancora essere compilati; su questo host Windows manca la toolchain Apple. La prova sul dispositivo resta necessaria.
+Il carrier di rete corretto nel commit `d984fdb` ha superato i test ABI macOS nel run 50832700510, con quattro producer e due livelli di ottimizzazione. La build si e poi fermata nel setup Homebrew per un conflitto dei link OpenSSL: aggiunta una correzione a entrambi i workflow. Nel successivo run 50841024345 passano anche i nuovi test di bozze/protezione; il setup Homebrew richiede un ulteriore intervento sui link residui e i pacchetti iOS restano da compilare; su questo host Windows manca la toolchain Apple. La prova sul dispositivo resta necessaria.
 
 ## Binario esaminato
 
@@ -85,7 +85,7 @@ L'exit code ottenuto per questa IPA e **0**, con 84/84 controlli statici. Il con
 
 Il fixture macOS copre quattro moduli TelegramCore separati: formato precedente, formato esteso, formato esteso con transmissions di tipo Double (stesso ingombro ma tipo errato), formato esteso con un campo aggiuntivo. Gli stessi consumer vengono eseguiti con -Onone e -O contro tutte le varianti. I formati supportati devono completare la risposta una sola volta; quelli sconosciuti devono restare bloccati senza inoltro al motore. Vengono controllati anche i valori di telemetria del nuovo formato.
 
-Eseguire su macOS `bash scripts/test-network-service-abi.sh`, poi la compilazione dei pacchetti e la regressione sul dispositivo. I test del carrier sono passati in CI; i nuovi test della policy bozze e dei controlli protetti restano da eseguire. Nessun test nativo e stato eseguito localmente: su questo host mancano swiftc e la toolchain Apple. La compatibilita di tutti gli identificativi e payload RPC/TL non e certificata dall'ispezione dei simboli.
+Eseguire su macOS `bash scripts/test-network-service-abi.sh`, poi la compilazione dei pacchetti e la regressione sul dispositivo. I test del carrier sono passati in CI; anche i nuovi test della policy bozze e dei controlli protetti passano nel run 50841024345. Nessun test nativo e stato eseguito localmente: su questo host mancano swiftc e la toolchain Apple. La compatibilita di tutti gli identificativi e payload RPC/TL non e certificata dall'ispezione dei simboli.
 
 Modifiche locali successive a `d984fdb`: policy bozze, controlli nativi di protezione, relativi fixture/test, setup Homebrew, verifiche e rapporti statici. Non sono stati eseguiti commit o push per queste modifiche. I test precedenti non certificano queste aggiunte o tutte le funzioni di Swiftgram 13.5.
 
