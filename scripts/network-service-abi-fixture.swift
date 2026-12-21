@@ -6,6 +6,18 @@ public struct NetworkEngineResponseInfo {
     let timestamp: Double
     let networkType: Int32
     let duration: Double
+#if NETWORK_INFO_EXTENDED
+#if NETWORK_INFO_WRONG_TYPE
+    let transmissions: Double = 0
+#else
+    let transmissions: Int = 0
+#endif
+    let answeredMessageId: Int64 = 0
+    let chainedToMessageId: Int64 = 0
+#endif
+#if NETWORK_INFO_EXTRA_FIELD
+    let unknown: Int64 = 0
+#endif
 }
 public struct NetworkEngineResponse {
     let result: Any
@@ -34,6 +46,13 @@ public final class NetworkEngineRequest {
     }
     public func completed(_ result: Result<NetworkEngineResponse, NetworkEngineRequestFailure>) {
         nativeCompletions += 1
+        if case let .success(response) = result {
+            precondition(response.info.timestamp > 0 && response.info.networkType == 0 && response.info.duration == 0)
+#if NETWORK_INFO_EXTENDED
+            precondition(response.info.transmissions == 0 && response.info.answeredMessageId == 0 &&
+                response.info.chainedToMessageId == 0, "Local responses must not fabricate network transmissions or message IDs")
+#endif
+        }
         self.completedImpl(result)
     }
 }
@@ -77,3 +96,11 @@ public func fixtureForwardedNetworkRequests() -> Int { forwarded }
 public func fixtureLastNetworkPayload() -> Data { lastPayload }
 @_silgen_name("TGExtraFixtureNativeCompletions")
 public func fixtureNativeCompletions() -> Int { nativeCompletions }
+@_silgen_name("TGExtraFixtureAllowsLocalCompletion")
+public func fixtureAllowsLocalCompletion() -> Bool {
+#if NETWORK_INFO_WRONG_TYPE || NETWORK_INFO_EXTRA_FIELD
+    return false
+#else
+    return true
+#endif
+}

@@ -37,7 +37,7 @@ class MachO:
         _, cpu, sub, filetype, ncmds, sizeofcmds, flags, reserved = struct.unpack_from("<IiiIIIII", data)
         if not self.architectures: self.architectures = [[hex(cpu), sub]]
         self.segments=[]; self.sections=[]; self.exports={}; self.locals={}; self.imports=set()
-        self.encryption=[]; self.dylibs=[]; self.formats=[]; self.chained=None
+        self.encryption=[]; self.dylibs=[]; self.formats=[]; self.bindings=[]; self.chained=None
         symtab = export_info = None
         pos=32
         for _ in range(ncmds):
@@ -134,13 +134,24 @@ class MachO:
                 nameoff=word>>32
             else: break
             name=cstring(names,nameoff)
-            self.imports.add(name[1:] if name.startswith("_") else name)
+            name=name[1:] if name.startswith("_") else name
+            self.imports.add(name)
+            self.bindings.append(name)
         segcount=struct.unpack_from("<I",self.data,off+starts)[0]
         for i in range(segcount):
             seg=struct.unpack_from("<I",self.data,off+starts+4+i*4)[0]
             if seg:
                 pf=struct.unpack_from("<H",self.data,off+starts+seg+6)[0]
                 self.formats.append(pf)
+
+    def binding_symbol(self, va):
+        # DYLD_CHAINED_PTR_64 / DYLD_CHAINED_PTR_64_OFFSET share this bind
+        # encoding. Do not interpret authenticated or unknown pointer formats.
+        if not self.formats or not set(self.formats).issubset({2, 6}): return None
+        raw=struct.unpack_from("<Q",self.data,self.off(va,8))[0]
+        ordinal=raw&0xffffff
+        if raw>>63 and ordinal<len(self.bindings): return self.bindings[ordinal]
+        return None
 
     def methods(self, va):
         if not va: return {}
@@ -205,7 +216,14 @@ class MachO:
                 rel=struct.unpack_from("<i",self.data,p+1)[0]
                 target_va=va+(p-start)+1+rel
                 if b in (2,4,6,8):
-                    try:target_va=self.pointer(target_va)
+                    try:
+                        binding=self.binding_symbol(target_va)
+                        if binding:
+                            primitive={"$ss5Int32VMn":"Swift.Int32", "$ss5Int64VMn":"Swift.Int64"}.get(binding)
+                            out.append("{"+(primitive or "external:"+binding)+"}")
+                            p+=5
+                            continue
+                        target_va=self.pointer(target_va)
                     except ValueError:pass
                 out.append("{"+self.context(target_va)+"}")
                 p+=5
@@ -235,9 +253,42 @@ class MachO:
                     try:ftype=self.type_name(fv+4+typ) if typ else ""
                     except (ValueError,struct.error):ftype="?"
                     fields.append(dict(name=label,type=ftype))
-                result.append(dict(type=type_name,kind=kind,fields=fields))
+                result.append(dict(type=type_name,kind=kind,typeReference=va+tr if tr else None,fields=fields))
                 pos+=16+count*recsize
         return result
+
+    def struct_layout(self, type_name):
+        """Read an emitted non-generic struct metadata/VWT, never guess offsets."""
+        record=next((f for f in self.fields if f["type"]==type_name and f["kind"]==0),None)
+        if not record or not record["typeReference"]: return None
+        reference=record["typeReference"]
+        if self.data[self.off(reference)]!=1: return None
+        descriptor=reference+1+struct.unpack_from("<i",self.data,self.off(reference+1,4))[0]
+        if struct.unpack_from("<I",self.data,self.off(descriptor,4))[0]&31!=17: return None
+        count,vector=struct.unpack_from("<II",self.data,self.off(descriptor+20,8))
+        if count!=len(record["fields"]) or not 0<count<=64 or not 2<=vector<=64: return None
+        matches=[]
+        for section in self.sections:
+            if section["seg"] not in ("__DATA", "__DATA_CONST", "__AUTH", "__AUTH_CONST"): continue
+            try: self.off(section["va"],section["size"])
+            except ValueError: continue  # Zero-fill sections have no file data.
+            start=section["off"]; end=start+section["size"]
+            while True:
+                pos=self.data.find(struct.pack("<Q",0x200),start,end)
+                if pos<0: break
+                start=pos+1
+                meta=section["va"]+pos-section["off"]
+                if meta%8: continue
+                try:
+                    if self.pointer(meta+8)!=descriptor: continue
+                    offsets=struct.unpack_from("<"+"I"*count,self.data,self.off(meta+vector*8,4*count))
+                    witnesses=self.pointer(meta-8)
+                    size,stride,flags=struct.unpack_from("<QQI",self.data,self.off(witnesses+64,20))
+                    matches.append(dict(size=size,stride=stride,alignment=(flags&255)+1,
+                        fields=[dict(f,offset=o) for f,o in zip(record["fields"],offsets)]))
+                except (ValueError,struct.error): continue
+        if not matches or any(candidate!=matches[0] for candidate in matches[1:]): return None
+        return matches[0]
 
     def summary(self):
         return dict(name=self.name,architectures=self.architectures,encryption=self.encryption,

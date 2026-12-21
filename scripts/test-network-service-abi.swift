@@ -19,6 +19,8 @@ func fixturePolicyVisits() -> UInt
 func fixtureBlockedDecisions() -> UInt
 @_silgen_name("TGExtraFixtureNativeCompletions")
 func fixtureNativeCompletions() -> Int
+@_silgen_name("TGExtraFixtureAllowsLocalCompletion")
+func fixtureAllowsLocalCompletion() -> Bool
 
 private final class IncompatibleRequest {
     let payload = Data([1])
@@ -71,10 +73,18 @@ private func activeServiceWitnessImage(_ service: AnyObject) -> String {
             delivered.signal()
         }
         let token = fixtureAddNetworkRequest(service, fake)
-        precondition(delivered.wait(timeout: .now() + 3) == .success,
-            "Local response timed out: \(diagnostics())")
+        if fixtureAllowsLocalCompletion() {
+            precondition(delivered.wait(timeout: .now() + 3) == .success,
+                "Local response timed out: \(diagnostics())")
+            precondition(fixtureNativeCompletions() == 1, "The native completed method must deliver the response exactly once")
+        } else {
+            precondition(delivered.wait(timeout: .now() + 0.1) == .timedOut,
+                "Unknown response layouts must never receive a fabricated native Result")
+            precondition(fixtureNativeCompletions() == 0)
+            precondition(UserDefaults.standard.string(forKey: "TGExtraNetworkCompatibilityStatus") ==
+                "Richiesta privacy bloccata: ABI risposta non compatibile", diagnostics())
+        }
         precondition(fixtureForwardedNetworkRequests() == 1, "blocked requests must never reach the engine")
-        precondition(fixtureNativeCompletions() == 1, "The native completed method must deliver the response exactly once")
         token.dispose()
         let incompatible = fixtureAddNetworkRequest(service, IncompatibleRequest())
         precondition(fixtureForwardedNetworkRequests() == 1)
@@ -91,6 +101,6 @@ private func activeServiceWitnessImage(_ service: AnyObject) -> String {
         fixtureAddNetworkRequest(service, responseRequest).dispose()
         UserDefaults.standard.removeObject(forKey: "disableForwardRestriction")
         precondition(patchedResponse)
-        print("New request service ABI: original dispatch, blocked request completion, incompatible callback rejection, payload and response filters passed")
+        print("New request service ABI: original dispatch, local completion/rejection (supported: \(fixtureAllowsLocalCompletion())), incompatible callback rejection, payload and response filters passed")
     }
 }

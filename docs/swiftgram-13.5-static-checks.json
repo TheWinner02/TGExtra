@@ -1,0 +1,453 @@
+{
+  "ipa": "C:\\Users\\u1645\\Downloads\\app.swiftgram.ios-13.5-eeveedecrypter.ipa",
+  "sha256": "6bf3a8191807c89b35e32e923d6193df2ebe9ace5fee156cb43b9fe91fc1cfa6",
+  "app": {
+    "CFBundleIdentifier": "app.swiftgram.ios",
+    "CFBundleShortVersionString": "13.5",
+    "CFBundleVersion": "370",
+    "MinimumOSVersion": "15.0",
+    "DTSDKName": "iphoneos27.1",
+    "DTXcodeBuild": "27A9275"
+  },
+  "extended": true,
+  "networkResponseInfoLayout": {
+    "size": 48,
+    "stride": 48,
+    "alignment": 8,
+    "fields": [
+      {
+        "name": "timestamp",
+        "type": "Sd",
+        "offset": 0
+      },
+      {
+        "name": "networkType",
+        "type": "{Swift.Int32}",
+        "offset": 8
+      },
+      {
+        "name": "duration",
+        "type": "Sd",
+        "offset": 16
+      },
+      {
+        "name": "transmissions",
+        "type": "Si",
+        "offset": 24
+      },
+      {
+        "name": "answeredMessageId",
+        "type": "{Swift.Int64}",
+        "offset": 32
+      },
+      {
+        "name": "chainedToMessageId",
+        "type": "{Swift.Int64}",
+        "offset": 40
+      }
+    ]
+  },
+  "kind": "static prerequisites, not runtime certification",
+  "checks": [
+    {
+      "check": "/TelegramCoreFramework decrypted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "/TelegramCoreFramework supported fixups",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "/TelegramUIFramework decrypted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "/TelegramUIFramework supported fixups",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "/PostboxFramework decrypted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "/PostboxFramework supported fixups",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "/SwiftSignalKitFramework decrypted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "/SwiftSignalKitFramework supported fixups",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "/MtProtoKitFramework decrypted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "/MtProtoKitFramework supported fixups",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Network account identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Class-bound single-method service",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Patchable concrete service tables",
+      "passed": true,
+      "detail": "5"
+    },
+    {
+      "check": "{TelegramCore.NetworkEngineResponse} fields",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "{TelegramCore.NetworkEngineResponseInfo} fields",
+      "passed": true,
+      "detail": "{\"size\": 48, \"stride\": 48, \"alignment\": 8, \"fields\": [{\"name\": \"timestamp\", \"type\": \"Sd\", \"offset\": 0}, {\"name\": \"networkType\", \"type\": \"{Swift.Int32}\", \"offset\": 8}, {\"name\": \"duration\", \"type\": \"Sd\", \"offset\": 16}, {\"name\": \"transmissions\", \"type\": \"Si\", \"offset\": 24}, {\"name\": \"answeredMessageId\", \"type\": \"{Swift.Int64}\", \"offset\": 32}, {\"name\": \"chainedToMessageId\", \"type\": \"{Swift.Int64}\", \"offset\": 40}]}"
+    },
+    {
+      "check": "{TelegramCore.NetworkEngineRequestFailure} fields",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "{TelegramCore.OutgoingScheduleInfoMessageAttribute} fields",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "{TelegramCore.NotificationInfoMessageAttribute} fields",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "{TelegramCore.NotificationInfoMessageAttributeFlags} fields",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Request interception fields",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "enqueueMessages7account exported",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "_TtC12TelegramCore32NotificationInfoMessageAttribute native allocation header",
+      "passed": true,
+      "detail": "(20, 7)"
+    },
+    {
+      "check": "_TtC12TelegramCore36OutgoingScheduleInfoMessageAttribute native allocation header",
+      "passed": true,
+      "detail": "(25, 7)"
+    },
+    {
+      "check": "Outgoing enum attributes in both cases",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Postbox messagesAtIds",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Postbox multiplePeersView",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Postbox transaction15",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Postbox TransactionC14deleteMessages",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Signal generator initializer",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "MTProto.initWithContext:datacenterId:usageCalculationInfo:requiredAuthToken:authTokenMasterDatacenterId:",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "MTProto.addMessageService:",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "MTProto.stop",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "MTRequestMessageService.initWithContext:",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "MTRequestMessageService.addRequest:",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "MTContext.serialization",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Common update parser",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Spoiler key TelegramSpoiler",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Spoiler key Attribute__Spoiler",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Main executable contains arm64 slice",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Main executable decrypted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Service requirement is an instance method",
+      "passed": true,
+      "detail": "0x11"
+    },
+    {
+      "check": "Exact export $s12TelegramCore20NetworkEngineRequestC9completedyys6ResultOyAA0cD8ResponseVAA0cdE7FailureVGF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s12TelegramCore15enqueueMessages7account6peerId8messages14SwiftSignalKit0J0CySay7Postbox07MessageG0VSgGAF7NoErrorOGAA7AccountC_AI04PeerG0VSayAA07EnqueueM0OGtF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s7Postbox9MessageIdV19decodeArrayFromDataySayACG10Foundation0G0VFZ",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s7Postbox6PeerIdV21decodeArrayFromBufferySayACGAA04ReadG0CFZ",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s7Postbox10ReadBufferC4dataAC10Foundation4DataV_tcfC",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s7Postbox17MultiplePeersViewCMa",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s7PostboxAAC17multiplePeersViewy14SwiftSignalKit0F0CyAA08MultiplecD0CAD7NoErrorOGSayAA6PeerIdVGF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s7PostboxAAC13messagesAtIdsy14SwiftSignalKit0F0CySayAA7MessageCGAD7NoErrorOGSayAA0H2IdVGF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s7PostboxAAC11transaction15userInteractive14ignoreDisabled_4file4line14SwiftSignalKit0J0CyxAH7NoErrorOGSb_SbxAA11TransactionCcSSSitlF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s7Postbox11TransactionC14deleteMessages_12forEachMediaySayAA9MessageIdVG_yAA0G0_pcSgtF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s7Postbox11TransactionC019messageIdsForGlobalD0ySayAA9MessageIdVGSays5Int32VGF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Exact export $s14SwiftSignalKit0B0C5start4next5error9completedAA10Disposable_pyxcSg_yq_cSgyycSgtF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Legacy transport selectors MTRequest",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Legacy transport selectors MTRequestResponseInfo",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Legacy transport selectors MTRequestMessageService",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {TelegramUI.ChatControllerImpl}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {TelegramCore.Account}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {Postbox.Message}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {Postbox.PeerId}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {Postbox.MessageId}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {Postbox.MediaBox}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {TelegramCore.TelegramUser}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {TelegramUI.ChatControllerNode}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {TelegramUI.ChatMessageTransitionNodeImpl}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {ChatMessageInteractiveMediaNode.ChatMessageInteractiveMediaNode}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {ExtendedMediaOverlayNode}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Reflected path {InvisibleInkDustNode.MediaDustNode}",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI selectors _TtC10TelegramUI18ChatControllerImpl",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI selectors ASDisplayNode",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI selectors ASControlNode",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI selectors TGLocalization",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI selectors _TtC21DeviceLocationManager21DeviceLocationManager",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI selectors _TtC20InvisibleInkDustNode13MediaDustNode",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "File picker DocumentPickerViewController",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "File picker LegacyICloudFileController",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI marker AdMessageAttribute",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI marker StoryPeerListComponent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI marker StorySetIndicatorComponent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "UI marker AvatarStoryIndicatorComponent",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

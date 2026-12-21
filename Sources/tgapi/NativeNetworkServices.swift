@@ -74,6 +74,23 @@ private struct EngineFailureABI: Error {
     var info: EngineInfoABI
 }
 private typealias EngineResultABI = Result<EngineResponseABI, EngineFailureABI>
+private struct ExtendedEngineInfoABI {
+    var timestamp: Double
+    var networkType: Int32
+    var duration: Double
+    var transmissions: Int
+    var answeredMessageId: Int64
+    var chainedToMessageId: Int64
+}
+private struct ExtendedEngineResponseABI {
+    var result: Any
+    var info: ExtendedEngineInfoABI
+}
+private struct ExtendedEngineFailureABI: Error {
+    var error: AnyObject
+    var info: ExtendedEngineInfoABI
+}
+private typealias ExtendedEngineResultABI = Result<ExtendedEngineResponseABI, ExtendedEngineFailureABI>
 private typealias EngineParser = (Data) -> Any?
 
 private func parseEngineResponse(_ data: Data, parser: UnsafeRawPointer) -> Any? {
@@ -139,67 +156,92 @@ private func installResponseFilter(_ request: AnyObject, payload: Data) -> Bool 
 }
 
 private enum EngineCompletion {
+    private enum Layout: Equatable {
+        case legacy, extended, unsupported
+    }
     private static let lock = NSLock()
-    private static var validTypes: [ObjectIdentifier: Bool] = [:]
+    private static var validTypes: [ObjectIdentifier: Layout] = [:]
 
     private static func isRPCError(_ type: Any.Type) -> Bool {
         let name = String(reflecting: type)
         return name == "MTRpcError" || name.hasSuffix(".MTRpcError")
     }
 
-    private static func infoMatches(_ type: Any.Type) -> Bool {
-        guard let fields = NativeValueAccess.fields(type), fields.count == 3 else { return false }
-        return fields[0].name == "timestamp" && fields[0].offset == 0 && fields[0].type == Double.self &&
-            fields[1].name == "networkType" && fields[1].offset == 8 && fields[1].type == Int32.self &&
-            fields[2].name == "duration" && fields[2].offset == 16 && fields[2].type == Double.self
+    private static func infoMatches(_ type: Any.Type, carrier: Any.Type) -> Bool {
+        guard let fields = NativeValueAccess.fields(type),
+              let local = NativeValueAccess.fields(carrier), fields.count == local.count else { return false }
+        return zip(fields, local).allSatisfy {
+            $0.0.name == $0.1.name && $0.0.offset == $0.1.offset &&
+                $0.0.type == $0.1.type && $0.0.isStrong == $0.1.isStrong
+        }
     }
 
-    private static func compatible(_ type: Any.Type) -> Bool {
-        // Check the carrier as well as the native fields. Equal aggregate sizes
-        // alone do not establish equal field offsets or a closure calling ABI.
-        guard let localResponse = NativeValueAccess.fields(EngineResponseABI.self),
+    private static func carrierMatches(response: Any.Type, failure: Any.Type, info: Any.Type) -> Bool {
+        guard let localResponse = NativeValueAccess.fields(response),
               localResponse.count == 2, localResponse[0].name == "result", localResponse[0].offset == 0,
-              localResponse[1].name == "info", localResponse[1].offset == 32,
-              let localFailure = NativeValueAccess.fields(EngineFailureABI.self), localFailure.count == 2,
-              localFailure[0].offset == 0, localFailure[1].offset == 8,
-              infoMatches(EngineInfoABI.self) else { return false }
-        let function = NativeValueAccess.metadata(type)
-        guard function.load(as: UInt.self) == 0x302 else { return false }
-        let functionFlags = function.load(fromByteOffset: 8, as: UInt.self)
-        // One ordinary Swift parameter; no throws, async, global actor,
-        // differentiability or per-parameter ownership/inout convention.
-        guard functionFlags & 0xffff == 1, functionFlags & 0x3bff0000 == 0,
-              function.load(fromByteOffset: 16, as: UnsafeRawPointer.self) == NativeValueAccess.metadata(Void.self) else { return false }
-        let result = function.load(fromByteOffset: 24, as: UnsafeRawPointer.self)
-        guard result.load(as: UInt.self) == 0x201,
-              String(reflecting: unsafeBitCast(result, to: Any.Type.self)).hasPrefix("Swift.Result<") else { return false }
-        let success = result.load(fromByteOffset: 16, as: Any.Type.self)
-        let failure = result.load(fromByteOffset: 24, as: Any.Type.self)
-        guard String(reflecting: success) == "TelegramCore.NetworkEngineResponse",
-              String(reflecting: failure) == "TelegramCore.NetworkEngineRequestFailure",
-              let good = NativeValueAccess.fields(success), good.count == 2,
-              good[0].name == "result", good[0].offset == 0, good[0].type == Any.self,
-              good[1].name == "info", good[1].offset == 32, infoMatches(good[1].type),
-              let bad = NativeValueAccess.fields(failure), bad.count == 2,
-              bad[0].name == "error", bad[0].offset == 0,
-              isRPCError(bad[0].type),
-              bad[1].name == "info", bad[1].offset == 8, infoMatches(bad[1].type) else { return false }
+              localResponse[0].type == Any.self,
+              localResponse[1].name == "info", localResponse[1].offset == 32, localResponse[1].type == info,
+              let localFailure = NativeValueAccess.fields(failure), localFailure.count == 2,
+              localFailure[0].name == "error", localFailure[0].offset == 0, localFailure[0].type == AnyObject.self,
+              localFailure[1].name == "info", localFailure[1].offset == 8, localFailure[1].type == info else { return false }
+        return true
+    }
+
+    private static func resultMatches<R>(_ result: UnsafeRawPointer, probe: inout R) -> Bool {
         let native = result.load(fromByteOffset: -8, as: UnsafeRawPointer.self)
-        let local = NativeValueAccess.metadata(EngineResultABI.self).load(fromByteOffset: -8, as: UnsafeRawPointer.self)
+        let local = NativeValueAccess.metadata(R.self).load(fromByteOffset: -8, as: UnsafeRawPointer.self)
         guard native.load(fromByteOffset: 64, as: UInt.self) == local.load(fromByteOffset: 64, as: UInt.self),
               native.load(fromByteOffset: 72, as: UInt.self) == local.load(fromByteOffset: 72, as: UInt.self),
               native.load(fromByteOffset: 80, as: UInt32.self) == local.load(fromByteOffset: 80, as: UInt32.self),
               native.load(fromByteOffset: 84, as: UInt32.self) == local.load(fromByteOffset: 84, as: UInt32.self) else { return false }
         typealias Tag = @convention(thin) (UnsafeRawPointer, UnsafeRawPointer) -> UInt32
         let tag = unsafeBitCast(native.load(fromByteOffset: 88, as: UnsafeRawPointer.self), to: Tag.self)
-        var probe: EngineResultABI = .success(EngineResponseABI(result: true,
-            info: EngineInfoABI(timestamp: 0, networkType: 0, duration: 0)))
         return withUnsafePointer(to: &probe) { tag(UnsafeRawPointer($0), result) == 0 }
     }
 
-    static func accepts(_ request: AnyObject) -> Bool {
+    private static func compatible(_ type: Any.Type) -> Layout {
+        let function = NativeValueAccess.metadata(type)
+        guard function.load(as: UInt.self) == 0x302 else { return .unsupported }
+        let functionFlags = function.load(fromByteOffset: 8, as: UInt.self)
+        // One ordinary Swift parameter; no throws, async, global actor,
+        // differentiability or per-parameter ownership/inout convention.
+        guard functionFlags & 0xffff == 1, functionFlags & 0x3bff0000 == 0,
+              function.load(fromByteOffset: 16, as: UnsafeRawPointer.self) == NativeValueAccess.metadata(Void.self) else { return .unsupported }
+        let result = function.load(fromByteOffset: 24, as: UnsafeRawPointer.self)
+        guard result.load(as: UInt.self) == 0x201,
+              String(reflecting: unsafeBitCast(result, to: Any.Type.self)).hasPrefix("Swift.Result<") else { return .unsupported }
+        let success = result.load(fromByteOffset: 16, as: Any.Type.self)
+        let failure = result.load(fromByteOffset: 24, as: Any.Type.self)
+        guard String(reflecting: success) == "TelegramCore.NetworkEngineResponse",
+              String(reflecting: failure) == "TelegramCore.NetworkEngineRequestFailure",
+              let good = NativeValueAccess.fields(success), good.count == 2,
+              good[0].name == "result", good[0].offset == 0, good[0].type == Any.self,
+              good[1].name == "info", good[1].offset == 32,
+              let bad = NativeValueAccess.fields(failure), bad.count == 2,
+              bad[0].name == "error", bad[0].offset == 0,
+              isRPCError(bad[0].type),
+              bad[1].name == "info", bad[1].offset == 8, bad[1].type == good[1].type else { return .unsupported }
+        // Check every primitive field and the complete Result witnesses before
+        // selecting a carrier. Equal sizes or the client version alone are not
+        // enough: a reordered field or a same-sized different type is rejected.
+        if infoMatches(good[1].type, carrier: EngineInfoABI.self),
+           carrierMatches(response: EngineResponseABI.self, failure: EngineFailureABI.self, info: EngineInfoABI.self) {
+            var probe: EngineResultABI = .success(EngineResponseABI(result: true,
+                info: EngineInfoABI(timestamp: 0, networkType: 0, duration: 0)))
+            if resultMatches(result, probe: &probe) { return .legacy }
+        }
+        if infoMatches(good[1].type, carrier: ExtendedEngineInfoABI.self),
+           carrierMatches(response: ExtendedEngineResponseABI.self, failure: ExtendedEngineFailureABI.self, info: ExtendedEngineInfoABI.self) {
+            var probe: ExtendedEngineResultABI = .success(ExtendedEngineResponseABI(result: true,
+                info: extendedInfo(timestamp: 0)))
+            if resultMatches(result, probe: &probe) { return .extended }
+        }
+        return .unsupported
+    }
+
+    private static func layout(_ request: AnyObject) -> Layout {
         guard let fields = NativeValueAccess.fields(Swift.type(of: request), isClass: true),
-              let field = fields.first(where: { $0.name == "completedImpl" }), field.offset >= 16 else { return false }
+              let field = fields.first(where: { $0.name == "completedImpl" }), field.offset >= 16 else { return .unsupported }
         let key = ObjectIdentifier(field.type)
         lock.lock()
         let cached = validTypes[key]
@@ -209,11 +251,31 @@ private enum EngineCompletion {
         return valid
     }
 
+    static func accepts(_ request: AnyObject) -> Bool { layout(request) != .unsupported }
+
+    private static func extendedInfo(timestamp: Double) -> ExtendedEngineInfoABI {
+        // These are local responses: no transmissions and no MTProto message
+        // IDs were created. Never reuse IDs from an unrelated network request.
+        ExtendedEngineInfoABI(timestamp: timestamp, networkType: 0, duration: 0,
+            transmissions: 0, answeredMessageId: 0, chainedToMessageId: 0)
+    }
+
     static func deliver(_ value: Any, to request: AnyObject) -> Bool {
-        var result: EngineResultABI = .success(EngineResponseABI(result: value,
-            info: EngineInfoABI(timestamp: Date().timeIntervalSince1970, networkType: 0, duration: 0)))
-        return withUnsafePointer(to: &result) { pointer in
-            TGExtraCompleteNetworkRequest(Unmanaged.passUnretained(request).toOpaque(), UnsafeRawPointer(pointer)) != 0
+        switch layout(request) {
+        case .legacy:
+            var result: EngineResultABI = .success(EngineResponseABI(result: value,
+                info: EngineInfoABI(timestamp: Date().timeIntervalSince1970, networkType: 0, duration: 0)))
+            return withUnsafePointer(to: &result) { pointer in
+                TGExtraCompleteNetworkRequest(Unmanaged.passUnretained(request).toOpaque(), UnsafeRawPointer(pointer)) != 0
+            }
+        case .extended:
+            var result: ExtendedEngineResultABI = .success(ExtendedEngineResponseABI(result: value,
+                info: extendedInfo(timestamp: Date().timeIntervalSince1970)))
+            return withUnsafePointer(to: &result) { pointer in
+                TGExtraCompleteNetworkRequest(Unmanaged.passUnretained(request).toOpaque(), UnsafeRawPointer(pointer)) != 0
+            }
+        case .unsupported:
+            return false
         }
     }
 }
