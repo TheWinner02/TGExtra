@@ -2,6 +2,10 @@
 
 static NSUInteger policyVisits;
 static NSUInteger blockedDecisions;
+static int nativeCopyProtection;
+
+int TGExtraUsesNativeCopyProtection(void) { return nativeCopyProtection; }
+void TGExtraFixtureSetNativeCopyProtection(int active) { nativeCopyProtection = active; }
 
 NSUInteger TGExtraFixturePolicyVisits(void) { return policyVisits; }
 NSUInteger TGExtraFixtureBlockedDecisions(void) { return blockedDecisions; }

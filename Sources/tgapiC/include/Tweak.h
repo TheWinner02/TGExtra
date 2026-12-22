@@ -10,6 +10,8 @@ int TGExtraHookNetworkServices(const void * _Nonnull replacement, void (* _Nonnu
 int TGExtraCompleteNetworkRequest(const void * _Nonnull request, const void * _Nonnull result);
 int TGExtraParseNetworkResponse(const void * _Nonnull parser, const void * _Nonnull data, void * _Nonnull result);
 const void * _Nonnull TGExtraNetworkParserThunk(void);
+void TGExtraRetainSwiftParserContext(const void * _Nullable context);
+void TGExtraReleaseSwiftParserContext(const void * _Nullable context);
 int TGExtraInstallNativeCopyProtectionHooks(void);
 int TGExtraUsesNativeCopyProtection(void);
 

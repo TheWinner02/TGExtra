@@ -115,15 +115,16 @@ private struct ParserWords {
 // thunk whose indirect Data parameter differs from the native field's ABI.
 private final class ResponseFilterContext {
     let original: ParserWords
-    let originalOwner: AnyObject?
     let payload: Data
 
     init(original: ParserWords, payload: Data) {
         self.original = original
-        self.originalOwner = original.context.map {
-            Unmanaged<AnyObject>.fromOpaque($0).takeUnretainedValue()
-        }
         self.payload = payload
+        TGExtraRetainSwiftParserContext(original.context)
+    }
+
+    deinit {
+        TGExtraReleaseSwiftParserContext(original.context)
     }
 }
 
@@ -149,9 +150,7 @@ private func installResponseFilter(_ request: AnyObject, payload: Data) -> Bool 
     let replacement = ParserWords(function: TGExtraNetworkParserThunk(),
         context: UnsafeRawPointer(Unmanaged.passRetained(filter).toOpaque()))
     storage.storeBytes(of: replacement, as: ParserWords.self)
-    if let previous = original.context {
-        Unmanaged<AnyObject>.fromOpaque(previous).release()
-    }
+    TGExtraReleaseSwiftParserContext(original.context)
     return true
 }
 
@@ -330,6 +329,7 @@ public final class NetworkServiceHook: NetworkServiceABI {
             field.pointee = effective
         }
         if UserDefaults.standard.bool(forKey: "disableForwardRestriction"),
+           TGExtraUsesNativeCopyProtection() == 0,
            !installResponseFilter(request, payload: effective) {
             UserDefaults.standard.set("Filtro risposta non applicabile: richiesta sospesa", forKey: "TGExtraNetworkCompatibilityStatus")
             return FilteredRequest()

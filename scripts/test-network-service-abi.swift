@@ -3,6 +3,9 @@ import Darwin
 import SwiftSignalKit
 import tgapiC
 
+@_silgen_name("TGExtraFixtureSetNativeCopyProtection")
+func fixtureSetNativeCopyProtection(_ active: Int32)
+
 @_silgen_name("TGExtraFixtureNetworkService")
 func fixtureNetworkService() -> AnyObject
 @_silgen_name("TGExtraFixtureNetworkRequest")
@@ -99,8 +102,17 @@ private func activeServiceWitnessImage(_ service: AnyObject) -> String {
             precondition(response == Data([10, 9])); patchedResponse = true
         }
         fixtureAddNetworkRequest(service, responseRequest).dispose()
-        UserDefaults.standard.removeObject(forKey: "disableForwardRestriction")
         precondition(patchedResponse)
+        fixtureSetNativeCopyProtection(1)
+        var unmodifiedResponse = false
+        let nativeRequest = fixtureNetworkRequest(Data([0])) { response in
+            precondition(response == Data([10]))
+            unmodifiedResponse = true
+        }
+        fixtureAddNetworkRequest(service, nativeRequest).dispose()
+        precondition(unmodifiedResponse)
+        fixtureSetNativeCopyProtection(0)
+        UserDefaults.standard.removeObject(forKey: "disableForwardRestriction")
         print("New request service ABI: original dispatch, local completion/rejection (supported: \(fixtureAllowsLocalCompletion())), incompatible callback rejection, payload and response filters passed")
     }
 }

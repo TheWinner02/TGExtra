@@ -41,6 +41,19 @@ int TGExtraCompleteNetworkRequest(const void *request, const void *result) {
     return 1;
 }
 
+// The context of a native thick Swift function follows Swift ARC. It need
+// not be a valid Objective-C receiver, so never cast it to id.
+extern void *swift_retain(void *context);
+extern void swift_release(void *context);
+
+void TGExtraRetainSwiftParserContext(const void *context) {
+    if (context) (void)swift_retain((void *)context);
+}
+
+void TGExtraReleaseSwiftParserContext(const void *context) {
+    if (context) swift_release((void *)context);
+}
+
 typedef void __attribute__((swiftcall)) (*TGExtraNetworkParser)(
     void * __attribute__((swift_indirect_result)) result,
     uintptr_t dataLow, uintptr_t dataHigh,
