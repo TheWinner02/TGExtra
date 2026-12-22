@@ -1100,6 +1100,11 @@ private func nativeEnqueueMessagesHook(_ account: Account,
 @_cdecl("TGExtraInstallNativeScheduleHook")
 public func TGExtraInstallNativeScheduleHook() {
     guard originalEnqueueMessages == nil else { return }
+    guard TGExtraResolveEnqueueMessageMetadata() != nil else {
+        UserDefaults.standard.set("Metadata EnqueueMessage non disponibili",
+                                  forKey: "TGExtraAutomaticScheduleStatus")
+        return
+    }
 
     let replacement: EnqueueMessagesFunction = nativeEnqueueMessagesHook
     let replacementPointer = unsafeBitCast(replacement, to: UnsafeMutableRawPointer.self)

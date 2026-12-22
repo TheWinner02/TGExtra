@@ -42,7 +42,7 @@ jobs:
           submodules: recursive
           path: theos/sdks
 
-      - name: Configure Theos
+      - name: Install build tools and configure Theos
         shell: bash
         run: |
           bash scripts/install-build-tools.sh

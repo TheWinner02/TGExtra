@@ -57,6 +57,10 @@ jobs:
                 clang -fobjc-arc -framework Foundation Sources/tgapi/TypingActivityPolicy.m scripts/test-typing-activity-policy.m -o "$RUNNER_TEMP/tgextra-typing-tests"
                 "$RUNNER_TEMP/tgextra-typing-tests"
 
+            - name: Test enqueue metadata with a hidden host accessor
+              shell: bash
+              run: bash scripts/test-enqueue-metadata-abi.sh
+
             - name: Test native content protection ABI
               shell: bash
               run: |
@@ -170,7 +174,7 @@ jobs:
                 submodules: recursive
                 path: theos/sdks
 
-            - name: Configure Theos
+            - name: Install build tools and configure Theos
               shell: bash
               run: |
                 bash scripts/install-build-tools.sh
@@ -212,7 +216,7 @@ jobs:
                     exit 1
                   fi
                   nm -g "$library" | grep -E ' [Tt] _TGExtraRefreshStoryVisibility$'
-                  if nm -u "$library" | grep -E '_\$s12TelegramCore(14EnqueueMessageO21withUpdatedAttributes|32NotificationInfoMessageAttribute|36OutgoingScheduleInfoMessageAttribute|37NotificationInfoMessageAttributeFlags)'; then
+                  if nm -u "$library" | grep -E '_\$s12TelegramCore(14EnqueueMessageOMa|14EnqueueMessageO21withUpdatedAttributes|32NotificationInfoMessageAttribute|36OutgoingScheduleInfoMessageAttribute|37NotificationInfoMessageAttributeFlags)'; then
                     echo "Outgoing message attributes must not require legacy TelegramCore exports: $library"
                     exit 1
                   fi
