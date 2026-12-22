@@ -1,22 +1,16 @@
 import Foundation
-import Darwin
 import Postbox
 import TelegramCore
 
 enum NativeOutgoingAttributes {
-    static let usesEngineABI: Bool = {
-        guard let handle = dlopen(nil, RTLD_NOW) else { return false }
-        defer { dlclose(handle) }
-        return dlsym(handle, "$s12TelegramCore27NetworkEngineRequestServiceMp") != nil
-    }()
-
     static func attributes(_ message: EnqueueMessage) -> [MessageAttribute]? {
         guard let payload = Mirror(reflecting: message).children.first?.value else { return nil }
         return nativeStoredValue(named: "attributes", in: payload) as? [MessageAttribute]
     }
 
+    // Legacy Swift methods can be absent from the host exports. Use only
+    // the checked native path so dyld can load the tweak on those hosts.
     static func schedule(_ timestamp: Int32) -> MessageAttribute? {
-        if !usesEngineABI { return OutgoingScheduleInfoMessageAttribute(scheduleTime: timestamp, repeatPeriod: nil) }
         guard let type = NSClassFromString("_TtC12TelegramCore36OutgoingScheduleInfoMessageAttribute") else { return nil }
         return NativeValueAccess.scalarObject(type,
             expected: [("scheduleTime", Int32.self), ("repeatPeriod", Int32?.self)]) { raw, fields in
@@ -26,15 +20,6 @@ enum NativeOutgoingAttributes {
     }
 
     static func silent(_ attributes: [MessageAttribute]) -> [MessageAttribute]? {
-        if !usesEngineABI {
-            var result = attributes
-            if let index = result.firstIndex(where: { $0 is NotificationInfoMessageAttribute }),
-               let info = result[index] as? NotificationInfoMessageAttribute {
-                if info.flags.contains(.muted) { return result }
-                result[index] = NotificationInfoMessageAttribute(flags: info.flags.union(.muted))
-            } else { result.append(NotificationInfoMessageAttribute(flags: .muted)) }
-            return result
-        }
         var result = attributes
         let index = result.firstIndex { String(reflecting: Swift.type(of: $0)).hasSuffix(".NotificationInfoMessageAttribute") }
         var flags: Int32 = 0
@@ -60,7 +45,6 @@ enum NativeOutgoingAttributes {
     }
 
     static func updating(_ message: EnqueueMessage, attributes: [MessageAttribute]) -> EnqueueMessage? {
-        if !usesEngineABI { return message.withUpdatedAttributes { _ in attributes } }
         return NativeValueAccess.replacingEnumField(message, name: "attributes", with: attributes)
     }
 }

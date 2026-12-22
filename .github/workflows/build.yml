@@ -212,6 +212,10 @@ jobs:
                     exit 1
                   fi
                   nm -g "$library" | grep -E ' [Tt] _TGExtraRefreshStoryVisibility$'
+                  if nm -u "$library" | grep -E '_\$s12TelegramCore(14EnqueueMessageO21withUpdatedAttributes|32NotificationInfoMessageAttribute|36OutgoingScheduleInfoMessageAttribute|37NotificationInfoMessageAttributeFlags)'; then
+                    echo "Outgoing message attributes must not require legacy TelegramCore exports: $library"
+                    exit 1
+                  fi
                   if nm -u "$library" | grep -F '$s14SwiftSignalKit10DisposableP7disposeyyFTj'; then
                     echo "Incompatible resilient Disposable dispatch thunk"
                     exit 1
