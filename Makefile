@@ -20,4 +20,10 @@ after-stage::
 	@mkdir -p $(THEOS_STAGING_DIR)/Library/Application\ Support/TGExtra
 	@cp -a TGExtra.bundle $(THEOS_STAGING_DIR)/Library/Application\ Support/TGExtra
 
+# Store sideload libraries as package resources for the IPA injector.
+ifeq ($(TGEXTRA_SIDELOAD_PACKAGE),1)
+after-stage::
+	python3 scripts/stage-sideload-fixes.py "$(THEOS_STAGING_DIR)/Library/Application Support/TGExtra/Sideload"
+endif
+
 include $(THEOS_MAKE_PATH)/tweak.mk

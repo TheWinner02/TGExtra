@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -e
-          make clean package FINALPACKAGE=1 STRIP=0
+          make clean package FINALPACKAGE=1 STRIP=0 TGEXTRA_SIDELOAD_PACKAGE=1
           cp packages/com.choco.tg_*_iphoneos-arm.deb .
 
       - name: Download decrypted IPA
@@ -84,13 +84,6 @@ jobs:
 
           echo "tgextra_version=$TGEXTRA_VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Download latest Sideload & NSE Fix.dylib
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release download release --repo TheWinner02/SideloadFix --pattern 'SideloadFix.dylib' --dir .
-          gh release download release --repo TheWinner02/NSEFix --pattern 'NSEFix.dylib' --dir .
-
       - name: Upload Dependencies
         uses: actions/upload-artifact@v7
         with:
@@ -98,8 +91,6 @@ jobs:
           path: |
             decrypted.ipa
             TGExtra.bundle
-            SideloadFix.dylib
-            NSEFix.dylib
             com.choco.tg_*_iphoneos-arm.deb
             scripts/install-build-tools.sh
 
@@ -158,11 +149,12 @@ jobs:
 
           mkdir -p "$APP_PATH/Frameworks"
 
-          DYLIB_PATH=$(find deb-extract -name "*.dylib" | head -n 1)
+          DYLIB_PATH="deb-extract/Library/MobileSubstrate/DynamicLibraries/TGExtra.dylib"
+          SIDELOAD_FIXES="deb-extract/Library/Application Support/TGExtra/Sideload"
           cp "$DYLIB_PATH" "$APP_PATH/Frameworks/$DYLIB_NAME"
 
-          cp "dependencies/SideloadFix.dylib" "$APP_PATH/Frameworks/SideloadFix.dylib"
-          cp "dependencies/NSEFix.dylib" "$APP_PATH/Frameworks/NSEFix.dylib"
+          cp "$SIDELOAD_FIXES/SideloadFix.dylib" "$APP_PATH/Frameworks/SideloadFix.dylib"
+          cp "$SIDELOAD_FIXES/NSEFix.dylib" "$APP_PATH/Frameworks/NSEFix.dylib"
 
           insert_dylib --all-yes @executable_path/Frameworks/$DYLIB_NAME "$BIN_PATH"
           mv "$BIN_PATH"_patched "$BIN_PATH"
@@ -236,7 +228,6 @@ jobs:
       - name: Patch injected IPA
         run: |
           OUT_BASE="$IPA_BUNDLE_ID-$IPA_VERSION-TGExtra-$TGEXTRA_VERSION"
-          SIDELOADFIX_DYLIB="dependencies/SideloadFix.dylib"
           INJECTED_IPA="artifacts/$OUT_BASE.ipa"
           INJECTED_TIPA="artifacts/$OUT_BASE.tipa"
 

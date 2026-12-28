@@ -20,6 +20,10 @@ To Open Tweak menu : Longpress screen with 3 finger (if no flex injected) of 4 f
 - Confirm before starting audio and video calls
 
 
+## Sideload package
+
+TGExtra keeps local copies of [SideloadFix](https://github.com/TheWinner02/SideloadFix/releases/tag/release) and [NSEFix](https://github.com/TheWinner02/NSEFix/releases/tag/release) in `vendor/sideload`. Build with `TGEXTRA_SIDELOAD_PACKAGE=1` to verify their SHA-256 checksums and include them under `Library/Application Support/TGExtra/Sideload` in the DEB. The IPA workflow uses this option and takes both libraries from the package. For local IPA preparation, extract the three dylibs from the DEB and include all three in the app before signing. Keep the existing extension patch step for clients that use it.
+
 ## Disclaimer
 
 This project is an **independent modification (tweak)** for the Telegram app. I am **not affiliated, associated, authorized, endorsed by, or in any way officially connected with Telegram Messenger LLP**, or any of its subsidiaries or affiliates.
