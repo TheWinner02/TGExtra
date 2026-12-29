@@ -1,0 +1,61 @@
+name: Build and Patch IPA (Linux)
+
+on:
+  workflow_dispatch:
+    inputs:
+      decrypted_ipa_url:
+        description: Direct URL of the decrypted arm64 IPA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-linux.yml
+    with:
+      sideload: true
+
+  patch:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download Linux package
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-arm64-rootful-sideload
+          path: packages
+
+      - name: Fetch Linux insert_dylib
+        uses: actions/checkout@v7
+        with:
+          repository: LeanVel/insert_dylib
+          ref: 75cb0b693115be5dce212655d0d83abb4e127937
+          path: insert-dylib-src
+
+      - name: Set up IPA tools
+        run: |
+          tools="$RUNNER_TEMP/tgextra-ipa-tools"
+          mkdir -p "$tools"
+          cc -I insert-dylib-src/insert_dylib/include insert-dylib-src/insert_dylib/main.c -o "$tools/insert_dylib"
+          bash scripts/install-linux-ldid.sh "$tools/ldid"
+          curl -fsSL --retry 3 https://github.com/asdfzxcvbn/ipapatch/releases/download/v2.1.5/ipapatch.linux-amd64 -o "$tools/ipapatch"
+          printf '%s  %s\n' dcbac5f9751aec564c4d42d21fccba6891e72e70179ab22ae73c1b573b912750 "$tools/ipapatch" | sha256sum -c
+          chmod 755 "$tools/ipapatch"
+          echo "$tools" >> "$GITHUB_PATH"
+
+      - name: Download, inject and patch IPA
+        env:
+          IPA_URL: ${{ inputs.decrypted_ipa_url }}
+        run: |
+          curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' --user-agent 'Mozilla/5.0' --output "$RUNNER_TEMP/base.ipa" -- "$IPA_URL"
+          python3 scripts/prepare-linux-ipa.py "$RUNNER_TEMP/base.ipa" packages/*.deb artifacts
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: patched-artifacts-linux-arm64
+          path: artifacts/*.ipa
+          if-no-files-found: error

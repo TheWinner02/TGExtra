@@ -1,0 +1,82 @@
+name: Build TGExtra DEB (Linux)
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'Sources/**'
+      - 'TGExtra.bundle/**'
+      - 'layout/**'
+      - 'Makefile'
+      - 'TGExtra.plist'
+      - 'scripts/build-linux.sh'
+      - 'scripts/install-linux-ldid.sh'
+      - '.github/workflows/build-linux.yml'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      sideload:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        scheme: ${{ fromJSON(inputs.sideload && '["rootful"]' || '["rootful","rootless","roothide"]') }}
+    env:
+      THEOS: ${{ github.workspace }}/theos
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch Theos
+        uses: actions/checkout@v7
+        with:
+          repository: waruhachi/theos
+          ref: a31b50067327f0b2b355b33e34aa393a09673843
+          path: theos
+          submodules: recursive
+
+      - name: Fetch patched iOS SDK
+        uses: actions/checkout@v7
+        with:
+          repository: waruhachi/sdks
+          ref: a7b81140aa8ce18b6e6a48846d4e63476b1e5709
+          path: theos/sdks
+          sparse-checkout: iPhoneOS16.5.sdk
+
+      - name: Install host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libncurses6 libcurl4t64 libxml2 libsqlite3-0 fakeroot rsync xz-utils
+
+      - name: Cache Linux toolchain downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/tgextra-linux/downloads
+          key: linux-ios-tools-ubuntu24-x64-${{ hashFiles('scripts/build-linux.sh') }}
+
+      - name: Build arm64 package
+        env:
+          TGEXTRA_LINUX_TOOLS: ${{ runner.temp }}/tgextra-linux
+          PACKAGE_SCHEME: ${{ matrix.scheme }}
+          SIDELOAD_PACKAGE: ${{ inputs.sideload }}
+        run: |
+          args=()
+          if [[ "$PACKAGE_SCHEME" != rootful ]]; then
+            args+=("THEOS_PACKAGE_SCHEME=$PACKAGE_SCHEME")
+          fi
+          if [[ "$SIDELOAD_PACKAGE" == true ]]; then
+            args+=(TGEXTRA_SIDELOAD_PACKAGE=1)
+          fi
+          bash scripts/build-linux.sh "${args[@]}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-arm64-${{ matrix.scheme }}-${{ inputs.sideload && 'sideload' || 'package' }}
+          path: packages/*.deb
+          if-no-files-found: error
