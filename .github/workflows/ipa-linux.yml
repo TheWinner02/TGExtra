@@ -1,8 +1,6 @@
 name: Build and Patch IPA (Linux)
 
 on:
-  push:
-    branches: [dev]
   workflow_dispatch:
     inputs:
       decrypted_ipa_url:
