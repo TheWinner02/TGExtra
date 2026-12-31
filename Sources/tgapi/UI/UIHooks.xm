@@ -94,10 +94,6 @@ void TGExtraRefreshStoryVisibility(void) {
 @property (atomic, assign, readonly) UIView *view;
 @property (atomic, copy, readonly) NSArray *subnodes;
 @property (atomic, copy, readwrite) NSString *accessibilityLabel;
-@property (nonatomic, strong) UILongPressGestureRecognizer *longPressGesture;
-@property (nonatomic, strong) UITapGestureRecognizer *tapGesture;
-- (void)__handleSettingsTabLongPress:(UILongPressGestureRecognizer *)gesture;
-- (void)__handle5PleTap;
 - (void)setNeedsLayout;
 @end
 
@@ -160,22 +156,79 @@ static __weak TGLocalization *TGLocalizationShared = nil;
 
 %end
 
-void showUI() {
-	TGExtra *ui = [TGExtra new];
-	UINavigationController *navVC = [[UINavigationController alloc] initWithRootViewController:ui];
+static void TGExtraShowMenu(UIWindow *window) {
+    UIViewController *presenter = window.rootViewController;
+    for (UIViewController *controller = presenter; controller; controller = controller.presentedViewController) {
+        if ([controller isKindOfClass:UINavigationController.class] &&
+            [((UINavigationController *)controller).viewControllers.firstObject isKindOfClass:TGExtra.class]) return;
+        presenter = controller;
+    }
+    if (!presenter.viewIfLoaded.window || presenter.isBeingDismissed ||
+        [presenter isKindOfClass:UIAlertController.class]) return;
 
-	UIWindow *window = UIApplication.sharedApplication.keyWindow;
-	UIViewController *rootVC = window.rootViewController;
-	if (rootVC) {
-		[TGExtraDeletedMessageCleaner bindUI:ui presenter:rootVC];
-	    [rootVC presentViewController:navVC animated:YES completion:nil];
-	}
+    TGExtra *ui = [TGExtra new];
+    UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:ui];
+    [TGExtraDeletedMessageCleaner bindUI:ui presenter:presenter];
+    [presenter presentViewController:navigation animated:YES completion:nil];
 }
 
-void handleThreeFingerLongPress(UILongPressGestureRecognizer *gesture) {
-    if (gesture.state == UIGestureRecognizerStateBegan) {
-        showUI();
+static BOOL TGExtraIsChatsLabel(NSString *label) {
+    if (label.length == 0) return NO;
+    NSString *localized = [TGLocalizationShared get:@"DialogList.TabTitle"];
+    if (localized.length > 0 && ![localized isEqualToString:@"DialogList.TabTitle"] &&
+        [label isEqualToString:localized]) {
+        return YES;
     }
+    return [label isEqualToString:@"Chats"] || [label isEqualToString:@"Chat"];
+}
+
+@interface TGExtraChatsTapGesture : UITapGestureRecognizer <UIGestureRecognizerDelegate>
+@property (nonatomic) BOOL usesAccessibilityFrames;
+@end
+
+@implementation TGExtraChatsTapGesture
+- (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)other { return NO; }
+- (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)other { return NO; }
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture
+        shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
+    return YES;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldReceiveTouch:(UITouch *)touch {
+    if (!self.usesAccessibilityFrames) return YES;
+    CGPoint point = [touch locationInView:self.view];
+    for (id item in self.view.accessibilityElements) {
+        if ([item isKindOfClass:UIAccessibilityElement.class]) {
+            UIAccessibilityElement *element = item;
+            if (TGExtraIsChatsLabel(element.accessibilityLabel) &&
+                CGRectContainsPoint(element.accessibilityFrameInContainerSpace, point)) return YES;
+        }
+    }
+    return NO;
+}
+
+- (void)openMenu {
+    if (self.state != UIGestureRecognizerStateRecognized || !self.view.window) return;
+    UIWindow *window = self.view.window;
+    dispatch_async(dispatch_get_main_queue(), ^{ TGExtraShowMenu(window); });
+}
+@end
+
+static void TGExtraInstallChatsTap(UIView *view, BOOL usesAccessibilityFrames) {
+    if (!view) return;
+    for (UIGestureRecognizer *existing in view.gestureRecognizers) {
+        if ([existing isKindOfClass:TGExtraChatsTapGesture.class]) return;
+    }
+    TGExtraChatsTapGesture *gesture = [TGExtraChatsTapGesture new];
+    gesture.usesAccessibilityFrames = usesAccessibilityFrames;
+    gesture.delegate = gesture;
+    gesture.numberOfTapsRequired = 5;
+    gesture.cancelsTouchesInView = NO;
+    gesture.delaysTouchesBegan = NO;
+    gesture.delaysTouchesEnded = NO;
+    [gesture addTarget:gesture action:@selector(openMenu)];
+    [view addGestureRecognizer:gesture];
 }
 
 static NSHashTable<ASDisplayNode *> *TGExtraActiveMessageNodes = nil;
@@ -309,25 +362,13 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
 
 @implementation ThreeFingerGestureHandler
 - (void)handleThreeFingerLongPress:(UILongPressGestureRecognizer *)gesture {
-    handleThreeFingerLongPress(gesture);
+    if (gesture.state != UIGestureRecognizerStateBegan) return;
+    UIView *view = gesture.view;
+    TGExtraShowMenu([view isKindOfClass:UIWindow.class] ? (UIWindow *)view : view.window);
 }
 @end
 
 %hook ASDisplayNode
-%property (nonatomic, strong) UILongPressGestureRecognizer *longPressGesture;
-%property (nonatomic, strong) UITapGestureRecognizer *tapGesture;
-
-%new
-- (void)__handleSettingsTabLongPress:(UILongPressGestureRecognizer *)gesture {
-    if (gesture.state == UIGestureRecognizerStateBegan) {
-		showUI();
-    }
-}
-
-%new
-- (void)__handle5PleTap {
-	showUI();
-}
 
 - (void)didEnterVisibleState {
     %orig;
@@ -488,65 +529,62 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
 %hook TabBarNode
 
 - (void)didEnterHierarchy {
-	%orig;
-
-	ASDisplayNode *mainNode = self;
-
-    for (ASDisplayNode *child in mainNode.subnodes) {
-		NSString *localizedTitle = @"Chats";
-
-		NSString *resultTitle = [TGLocalizationShared get:@"DialogList.TabTitle"];
-		if (resultTitle.length > 0 && ![resultTitle isEqualToString:@"DialogList.TabTitle"]) {
-			localizedTitle = resultTitle;
-		}
-
-        if ([child.accessibilityLabel isEqualToString:localizedTitle]) {
-
-			if (!child.tapGesture) {
-				child.tapGesture = [[UITapGestureRecognizer alloc] initWithTarget:child action:@selector(__handle5PleTap)];
-				child.tapGesture.numberOfTapsRequired = 5;
-			}
-
-			if (![child.view.gestureRecognizers containsObject:child.tapGesture]) {
-                [child.view addGestureRecognizer:child.tapGesture];
-			}
-        }
+    %orig;
+    for (ASDisplayNode *child in ((ASDisplayNode *)self).subnodes) {
+        if (TGExtraIsChatsLabel(child.accessibilityLabel)) TGExtraInstallChatsTap(child.view, NO);
     }
 }
 
 %end
 
-%hook PeerInfoScreenItemNode
-
-- (void)didEnterHierarchy {
+%group TGExtraComponentTabBar
+%hook TGExtraTabBarComponentView
+- (void)didMoveToWindow {
     %orig;
+    UIView *view = (UIView *)self;
+    if (view.window) TGExtraInstallChatsTap(view, YES);
+}
+%end
+%end
 
-    ASDisplayNode *mainNode = self;
+static char TGExtraSettingsMenuButtonKey;
 
-	if (!mainNode.longPressGesture) {
-		 mainNode.longPressGesture = [[UILongPressGestureRecognizer alloc] initWithTarget:mainNode action:@selector(__handleSettingsTabLongPress:)];
-	}
+%group TGExtraSwiftgramSettings
+%hook TGExtraSwiftgramSettingsScreen
 
-    // Check children for specific node
-    for (ASDisplayNode *child in mainNode.subnodes) {
-        if ([NSStringFromClass([child class]) isEqualToString:@"Display.AccessibilityAreaNode"]) {
-			NSString *localizedTitle = @"Telegram Features";
+%new
+- (void)tgextraOpenSettingsMenu {
+    TGExtraShowMenu(((UIViewController *)self).viewIfLoaded.window);
+}
 
-			NSString *resultTitle = [TGLocalizationShared get:@"Settings.Support"];
-			if (resultTitle.length > 0 && ![resultTitle isEqualToString:@"Settings.Support"]) {
-				localizedTitle = resultTitle;
-			}
+- (void)viewDidLayoutSubviews {
+    %orig;
+    UIViewController *controller = (UIViewController *)self;
+    if (!controller.viewIfLoaded.window) return;
 
-            if ([child.accessibilityLabel isEqualToString:localizedTitle]) {
+    UINavigationItem *navigationItem = controller.navigationItem;
+    NSArray<UIBarButtonItem *> *items = navigationItem.rightBarButtonItems;
+    if (items.count == 0) return;
+    for (UIBarButtonItem *item in items) {
+        if (item.style == UIBarButtonItemStyleDone) return;
+    }
 
-				if (![mainNode.view.gestureRecognizers containsObject:mainNode.longPressGesture]) {
-					[mainNode.view addGestureRecognizer:mainNode.longPressGesture];
-				}
-            }
-        }
+    UIBarButtonItem *button = objc_getAssociatedObject(controller, &TGExtraSettingsMenuButtonKey);
+    if (!button) {
+        button = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape.circle"]
+                                                style:UIBarButtonItemStylePlain
+                                               target:self
+                                               action:@selector(tgextraOpenSettingsMenu)];
+        button.accessibilityLabel = @"TGExtra";
+        button.accessibilityIdentifier = @"TGExtra.SettingsMenu";
+        objc_setAssociatedObject(controller, &TGExtraSettingsMenuButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (![items containsObject:button]) {
+        [navigationItem setRightBarButtonItems:[items arrayByAddingObject:button] animated:NO];
     }
 }
 
+%end
 %end
 
 __attribute__((constructor))
@@ -562,7 +600,6 @@ static void hook() {
 		            }];
 	 	%init(
 		    TabBarNode = objc_getClass("TabBarUI.TabBarNode"),
-            PeerInfoScreenItemNode = objc_getClass("PeerInfoScreen.PeerInfoScreenItemNode"),
             ChatMessageItem = objc_getClass("_TtC10TelegramUI15ChatMessageItem"),
             ApiChat = objc_getClass("_TtC10TelegramUI11ApiChat"),
             ASControlNode = objc_getClass("ASControlNode"),
@@ -570,6 +607,14 @@ static void hook() {
             _TtC10TelegramUI29ChatPresentationInterfaceState = objc_getClass("_TtC10TelegramUI29ChatPresentationInterfaceState"),
             _TtC30ChatPresentationInterfaceState30ChatPresentationInterfaceState = objc_getClass("_TtC30ChatPresentationInterfaceState30ChatPresentationInterfaceState")
 		);
+        Class componentTabBar = objc_getClass("_TtCC15TabBarComponent15TabBarComponent4View");
+        if (componentTabBar) {
+            %init(TGExtraComponentTabBar, TGExtraTabBarComponentView = componentTabBar);
+        }
+        Class settingsScreen = objc_getClass("_TtC13ProfileScreen14SettingsScreen");
+        if (settingsScreen) {
+            %init(TGExtraSwiftgramSettings, TGExtraSwiftgramSettingsScreen = settingsScreen);
+        }
 
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             UIWindow *window = UIApplication.sharedApplication.keyWindow;
