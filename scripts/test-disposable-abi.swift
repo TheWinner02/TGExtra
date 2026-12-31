@@ -1,9 +1,9 @@
 import SwiftSignalKit
 
-@_silgen_name("TGExtraFixtureMakeDisposable")
+@_silgen_name("TGExtraFEFixtureMakeDisposable")
 func makeFixtureDisposable() -> Disposable
 
-@_silgen_name("TGExtraFixtureDisposalCount")
+@_silgen_name("TGExtraFEFixtureDisposalCount")
 func fixtureDisposalCount() -> Int
 
 @main

@@ -1,6 +1,6 @@
 import UIKit
 
-@objc(TGExtraSettingsMenuContext)
+@objc(TGExtraFESettingsMenuContext)
 final class SettingsMenuContext: NSObject {
     @objc(isLegacySettingsController:)
     static func isLegacySettingsController(_ controller: UIViewController) -> Bool {

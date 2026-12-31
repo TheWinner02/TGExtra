@@ -4,13 +4,13 @@ static NSUInteger policyVisits;
 static NSUInteger blockedDecisions;
 static int nativeCopyProtection;
 
-int TGExtraUsesNativeCopyProtection(void) { return nativeCopyProtection; }
-void TGExtraFixtureSetNativeCopyProtection(int active) { nativeCopyProtection = active; }
+int TGExtraFEUsesNativeCopyProtection(void) { return nativeCopyProtection; }
+void TGExtraFEFixtureSetNativeCopyProtection(int active) { nativeCopyProtection = active; }
 
-NSUInteger TGExtraFixturePolicyVisits(void) { return policyVisits; }
-NSUInteger TGExtraFixtureBlockedDecisions(void) { return blockedDecisions; }
+NSUInteger TGExtraFEFixturePolicyVisits(void) { return policyVisits; }
+NSUInteger TGExtraFEFixtureBlockedDecisions(void) { return blockedDecisions; }
 
-@implementation TGExtraNetworkPolicy
+@implementation TGExtraFENetworkPolicy
 + (NSData *)fakeResponseForPayload:(NSData *)payload {
     policyVisits++;
     const uint8_t *bytes = payload.bytes;

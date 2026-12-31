@@ -4,12 +4,12 @@
 #import "Headers.h"
 #import "../Headers.h"
 
-#define TGLoc(key) [TGExtraLocalization localizedStringForKey:(key)]
+#define TGLoc(key) [TGExtraFELocalization localizedStringForKey:(key)]
 
 // Raw diagnostics are developer data, not localized interface strings. Keep
 // them in the app log and render a translated summary in the settings list.
 static NSString *TGDiagnosticSummary(NSString *status, NSString *key) {
-    NSLog(@"[TGExtra Diagnostics] %@", status);
+    NSLog(@"[TGExtraFE Diagnostics] %@", status);
     return TGLoc(key);
 }
 
@@ -50,7 +50,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
     return rows;
 }
 
-@interface TGExtra ()
+@interface TGExtraFE ()
 @property (nonatomic, copy) NSString *categoryTitleKey;
 @property (nonatomic, copy) NSArray<NSArray<NSIndexPath *> *> *settingsSections;
 @property (nonatomic, strong) UITableView *tableView;
@@ -61,7 +61,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 @property (nonatomic) NSUInteger headerImageGeneration;
 @end
 
-@implementation TGExtra
+@implementation TGExtraFE
 
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -82,7 +82,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(didChangeFakeLocation)
-                                                 name:@"TGExtraLocationChanged"
+                                                 name:@"TGExtraFELocationChanged"
                                                object:nil];
 }
 
@@ -97,13 +97,13 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
     NSUInteger generation = ++self.headerImageGeneration;
     self.headerIconView.image = self.fallbackHeaderImage;
     self.avatarDiagnosticLabel.text = TGLoc(@"AVATAR_LOADING");
-    __weak TGExtra *weakSelf = self;
-    [TGExtraDeletedMessageCleaner loadAccountAvatarForUI:self completion:^(UIImage *image, NSString *diagnostic) {
-        TGExtra *strongSelf = weakSelf;
+    __weak TGExtraFE *weakSelf = self;
+    [TGExtraFEDeletedMessageCleaner loadAccountAvatarForUI:self completion:^(UIImage *image, NSString *diagnostic) {
+        TGExtraFE *strongSelf = weakSelf;
         if (!strongSelf || strongSelf.headerImageGeneration != generation) return;
         strongSelf.headerIconView.image = image ?: strongSelf.fallbackHeaderImage;
         strongSelf.avatarDiagnosticLabel.text = TGLoc(image ? @"AVATAR_ACCOUNT" : @"AVATAR_FALLBACK");
-        NSLog(@"[TGExtra Avatar] %@", diagnostic);
+        NSLog(@"[TGExtraFE Avatar] %@", diagnostic);
     }];
 }
 
@@ -111,7 +111,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
     [super viewWillDisappear:animated];
     if (!self.headerIconView) return;
     ++self.headerImageGeneration;
-    [TGExtraDeletedMessageCleaner cancelAccountAvatarForUI:self];
+    [TGExtraFEDeletedMessageCleaner cancelAccountAvatarForUI:self];
 }
 
 - (void)didChangeFakeLocation {
@@ -149,7 +149,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
     titleView.translatesAutoresizingMaskIntoConstraints = NO;
 
     UILabel *titleLabel = [[UILabel alloc] init];
-    titleLabel.text = @"TGExtra FE";
+    titleLabel.text = @"TGExtraFE";
     titleLabel.font = [UIFont boldSystemFontOfSize:17];
     titleLabel.textColor = [UIColor labelColor];
     titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -437,7 +437,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 			cell.textLabel.text = TGLoc(@"DISABLE_MESSAGE_READ_RECEIPT_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"DISABLE_MESSAGE_READ_RECEIPT_SUBTITLE");
             cell.detailTextLabel.text = [cell.detailTextLabel.text stringByAppendingFormat:@"\n%@", TGLoc(@"MANUAL_READ_HINT")];
-            NSString *manualReadStatus = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraManualReadStatus"];
+            NSString *manualReadStatus = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraFEManualReadStatus"];
             if (manualReadStatus.length > 0) cell.detailTextLabel.text = [cell.detailTextLabel.text stringByAppendingFormat:@"\n%@: %@", TGLoc(@"MANUAL_READ_DIAGNOSTIC"), TGDiagnosticSummary(manualReadStatus, @"DIAGNOSTIC_LOG_AVAILABLE")];
 		}
 		else if (indexPath.row == 1) {
@@ -477,7 +477,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 			cell = [self normalCellFromTableView:tableView];
 			cell.textLabel.text = TGLoc(@"CLEAR_RETAINED_MESSAGES_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"CLEAR_RETAINED_MESSAGES_SUBTITLE");
-			NSString *cleanupStatus = [TGExtraDeletedMessageCleaner statusForUI:self];
+			NSString *cleanupStatus = [TGExtraFEDeletedMessageCleaner statusForUI:self];
 			if (cleanupStatus.length > 0) {
 				cell.detailTextLabel.text = [cell.detailTextLabel.text
 					stringByAppendingFormat:@"\n%@: %@", TGLoc(@"MANUAL_READ_DIAGNOSTIC"), cleanupStatus];
@@ -495,7 +495,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 		if (indexPath.row == 0) {
 			cell.textLabel.text = TGLoc(@"DISABLE_ALL_ADS_TITLE");
 			cell.detailTextLabel.text = TGLoc(@"DISABLE_ALL_ADS_SUBTITLE");
-			NSString *adStatus = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraAdsStatus"];
+			NSString *adStatus = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraFEAdsStatus"];
 			if (adStatus.length > 0) {
 				cell.detailTextLabel.text = [cell.detailTextLabel.text stringByAppendingFormat:@"\n%@: %@", TGLoc(@"MANUAL_READ_DIAGNOSTIC"), TGDiagnosticSummary(adStatus, @"ADS_BLOCKED_STATUS")];
 			}
@@ -527,10 +527,10 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 		else if (indexPath.row == 9) {
 			cell.textLabel.text = TGLoc(@"AUTOMATIC_SCHEDULE_TITLE");
 			NSString *subtitle = TGLoc(@"AUTOMATIC_SCHEDULE_SUBTITLE");
-			NSString *status = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraAutomaticScheduleStatus"];
-			NSString *networkStatus = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraNetworkCompatibilityStatus"];
-			if (networkStatus.length > 0) NSLog(@"[TGExtra Network] %@", networkStatus);
-			NSArray<NSNumber *> *ids = [[NSUserDefaults standardUserDefaults] arrayForKey:@"TGExtraAutomaticScheduleRecentIds"];
+			NSString *status = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraFEAutomaticScheduleStatus"];
+			NSString *networkStatus = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraFENetworkCompatibilityStatus"];
+			if (networkStatus.length > 0) NSLog(@"[TGExtraFE Network] %@", networkStatus);
+			NSArray<NSNumber *> *ids = [[NSUserDefaults standardUserDefaults] arrayForKey:@"TGExtraFEAutomaticScheduleRecentIds"];
 			if (status.length > 0) {
 				NSMutableString *details = [NSMutableString stringWithFormat:@"%@\n%@: %@", subtitle, TGLoc(@"MANUAL_READ_DIAGNOSTIC"), TGScheduleSummary(status)];
 				if (ids.count > 0) {
@@ -549,7 +549,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 			cell.textLabel.text = TGLoc(@"DEFAULT_SILENT_MESSAGES_TITLE");
 			NSString *subtitle = TGLoc(@"DEFAULT_SILENT_MESSAGES_SUBTITLE");
 			NSString *status = [[NSUserDefaults standardUserDefaults]
-				stringForKey:@"TGExtraDefaultSilentStatus"];
+				stringForKey:@"TGExtraFEDefaultSilentStatus"];
 			cell.detailTextLabel.text = status.length > 0
 				? [NSString stringWithFormat:@"%@\n%@: %@", subtitle, TGLoc(@"MANUAL_READ_DIAGNOSTIC"), TGDiagnosticSummary(status, @"SILENT_APPLIED_STATUS")]
 				: subtitle;
@@ -739,7 +739,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 # pragma mark - UITableViewDelegate
 
 - (void)openMenuCategory:(TGMenuCategory)category {
-    TGExtra *submenu = [TGExtra new];
+    TGExtraFE *submenu = [TGExtraFE new];
     submenu.categoryTitleKey = TGMenuItems[category].titleKey;
     switch (category) {
         case TGMenuPrivacy:
@@ -753,7 +753,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
             break;
         case TGMenuDeleted:
             submenu.settingsSections = @[TGSettingsRows(MISC, 2, 3)];
-            [TGExtraDeletedMessageCleaner copyUIBindingFrom:self toUI:submenu];
+            [TGExtraFEDeletedMessageCleaner copyUIBindingFrom:self toUI:submenu];
             break;
         case TGMenuInterface:
             submenu.settingsSections = @[[TGSettingsRows(MISC, 0, 1) arrayByAddingObjectsFromArray:TGSettingsRows(MISC, 8, 1)]];
@@ -797,7 +797,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 			@"cleanUnknown": @"RETAINED_ARCHIVE_CLEAN_UNKNOWN", @"cleanEmpty": @"RETAINED_ARCHIVE_CLEAN_EMPTY",
 			@"ok": @"OK", @"cancel": @"CANCEL"};
 		for (NSString *key in keys) strings[key] = TGLoc(keys[key]);
-		[TGExtraRetainedArchiveController presentFromUI:self strings:strings];
+		[TGExtraFERetainedArchiveController presentFromUI:self strings:strings];
 		return;
 	}
 	if (indexPath.section == MISC && indexPath.row == 4) {
@@ -861,13 +861,13 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
     if (switchKey) {
         [[NSUserDefaults standardUserDefaults] setBool:sender.isOn forKey:switchKey];
         if ([switchKey isEqualToString:kDisableMessageReadReceipt]) {
-            [TGExtraManualReadController refreshButtons];
+            [TGExtraFEManualReadController refreshButtons];
         }
         if ([switchKey isEqualToString:kHideStories]) {
-            TGExtraRefreshStoryVisibility();
+            TGExtraFERefreshStoryVisibility();
         }
         if ([switchKey isEqualToString:kRevealSpoilers]) {
-            [TGExtraSpoilerController refresh];
+            [TGExtraFESpoilerController refresh];
         }
     }
 }
@@ -931,18 +931,14 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 }
 
 - (NSString *)sizeOfUglyFileFixDirectory {
-	NSString *uglyFixDirectory = [NSTemporaryDirectory() stringByAppendingPathComponent:FILE_PICKER_PATH];
-
-    // Calculate size of it recursively
     unsigned long long totalSize = 0;
     NSFileManager *fileManager = [NSFileManager defaultManager];
-    NSArray *contents = [fileManager subpathsAtPath:uglyFixDirectory];
-
-    for (NSString *path in contents) {
-        NSString *fullPath = [uglyFixDirectory stringByAppendingPathComponent:path];
-        BOOL isDirectory;
-        if ([fileManager fileExistsAtPath:fullPath isDirectory:&isDirectory]) {
-            if (!isDirectory) {
+    for (NSString *directory in @[FILE_PICKER_PATH, LEGACY_FILE_PICKER_PATH]) {
+        NSString *cachePath = [NSTemporaryDirectory() stringByAppendingPathComponent:directory];
+        for (NSString *path in [fileManager subpathsAtPath:cachePath]) {
+            NSString *fullPath = [cachePath stringByAppendingPathComponent:path];
+            BOOL isDirectory = NO;
+            if ([fileManager fileExistsAtPath:fullPath isDirectory:&isDirectory] && !isDirectory) {
                 NSDictionary *attributes = [fileManager attributesOfItemAtPath:fullPath error:nil];
                 totalSize += [attributes fileSize];
             }
@@ -991,7 +987,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
     [alert addAction:[UIAlertAction actionWithTitle:TGLoc(@"CANCEL") style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:TGLoc(@"CLEAR_RETAINED_MESSAGES_TITLE")
         style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action) {
-        [TGExtraDeletedMessageCleaner clearForUI:self completion:^(NSInteger removed, NSInteger unresolved, NSString *error) {
+        [TGExtraFEDeletedMessageCleaner clearForUI:self completion:^(NSInteger removed, NSInteger unresolved, NSString *error) {
             NSString *message = error ?: [NSString stringWithFormat:TGLoc(@"CLEAR_RETAINED_MESSAGES_RESULT"), (long)removed];
             if (!error && unresolved > 0) {
                 message = [message stringByAppendingFormat:@"\n\n%@", TGLoc(@"CLEAR_RETAINED_MESSAGES_LEGACY")];
@@ -1013,15 +1009,13 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
     UIAlertAction *okAction = [UIAlertAction actionWithTitle:TGLoc(@"OK")
                                                        style:UIAlertActionStyleDestructive
                                                      handler:^(UIAlertAction *action) {
-        NSString *uglyFixDirectory = [NSTemporaryDirectory() stringByAppendingPathComponent:@"TGExtraFileFixUsingSomeUglyHacks"];
-
-        NSError *error = nil;
-        [[NSFileManager defaultManager] removeItemAtPath:uglyFixDirectory error:&error];
-
-        if (error) {
-            NSLog(@"Failed to remove cache directory: %@", error.localizedDescription);
-        } else {
-            NSLog(@"Successfully cleared cache: %@", uglyFixDirectory);
+        NSFileManager *fileManager = [NSFileManager defaultManager];
+        for (NSString *directory in @[FILE_PICKER_PATH, LEGACY_FILE_PICKER_PATH]) {
+            NSString *cachePath = [NSTemporaryDirectory() stringByAppendingPathComponent:directory];
+            NSError *error = nil;
+            if ([fileManager fileExistsAtPath:cachePath] && ![fileManager removeItemAtPath:cachePath error:&error]) {
+                NSLog(@"Failed to remove cache directory: %@", error.localizedDescription);
+            }
         }
 
 		self.cacheSize = @"Cleared";
@@ -1044,7 +1038,7 @@ static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInte
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self name:@"LanguageChangedNotification" object:nil];
 
-	[[NSNotificationCenter defaultCenter] removeObserver:self name:@"TGExtralocationChanged" object:nil];
+	[[NSNotificationCenter defaultCenter] removeObserver:self name:@"TGExtraFElocationChanged" object:nil];
 
 }
 

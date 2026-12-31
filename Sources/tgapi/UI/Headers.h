@@ -6,10 +6,10 @@
 #import <roothide.h>
 #import "../Constants.h"
 
-@interface TGExtra : UIViewController <UITableViewDataSource, UITableViewDelegate>
+@interface TGExtraFE : UIViewController <UITableViewDataSource, UITableViewDelegate>
 @end
 
-@interface TGExtraSettingsMenuContext : NSObject
+@interface TGExtraFESettingsMenuContext : NSObject
 + (BOOL)isLegacySettingsController:(UIViewController *)controller;
 @end
 
@@ -18,7 +18,7 @@
 - (id)initWithVersion:(int)a code:(id)b dict:(id)c isActive:(BOOL)d;
 @end
 
-@interface TGExtraLocalization  : NSObject
+@interface TGExtraFELocalization  : NSObject
 @property (nonatomic, strong ) TGLocalization *localization;
 + (instancetype)shared;
 + (NSString *)localizedStringForKey:(NSString *)key;

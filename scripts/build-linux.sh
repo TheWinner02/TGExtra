@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-tools="${TGEXTRA_LINUX_TOOLS:?Set TGEXTRA_LINUX_TOOLS to the Linux toolchain directory}"
+tools="${TGEXTRAFE_LINUX_TOOLS:?Set TGEXTRAFE_LINUX_TOOLS to the Linux toolchain directory}"
 export THEOS="${THEOS:?Set THEOS to the Theos checkout}"
 sdk="$THEOS/sdks/iPhoneOS16.5.sdk"
 test -f "$sdk/usr/lib/swift/Swift.swiftmodule/arm64-apple-ios.swiftinterface"
@@ -47,7 +47,7 @@ ln -sfn "$sdk/usr/lib/swift" "$tools/resources/iphoneos"
 ln -sfn "$(clang -print-resource-dir)" "$tools/resources/clang"
 
 swiftc --version
-make -j "${TGEXTRA_BUILD_JOBS:-2}" package ARCHS=arm64 FINALPACKAGE=1 STRIP=0 COLOR=0 \
+make -j "${TGEXTRAFE_BUILD_JOBS:-2}" package ARCHS=arm64 FINALPACKAGE=1 STRIP=0 COLOR=0 \
     SWIFTBINPATH="$tools/swift/usr/bin" _THEOS_TARGET_SWIFT_RESOURCE_DIR="$tools/resources" \
     ADDITIONAL_LDFLAGS="-mlinker-version=1000" \
     ADDITIONAL_SWIFTFLAGS="-Xcc -isystem -Xcc $tools/resources/clang/include -module-cache-path $tools/module-cache" "$@"

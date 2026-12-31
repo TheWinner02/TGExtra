@@ -1,27 +1,27 @@
 #import "Headers.h"
 
-@implementation TGExtraLocalization
+@implementation TGExtraFELocalization
 
 + (instancetype)shared {
-	static TGExtraLocalization *instance;
+	static TGExtraFELocalization *instance;
 	static dispatch_once_t token;
 	dispatch_once(&token, ^{
-		instance = [TGExtraLocalization new];
+		instance = [TGExtraFELocalization new];
 		[instance loadDefault];
 	});
 	return instance;
 }
 
 - (void)loadDefault {
-	NSString *selectedLanguageCode = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraLanguage"];
+	NSString *selectedLanguageCode = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraFELanguage"];
 
 	if (!selectedLanguageCode) {
 		selectedLanguageCode = @"en";
 	}
 
-	NSString *localizationFilePath = [NSString stringWithFormat:@"%@/TGExtra.bundle/%@.lproj/Localizable.strings", jbroot(@"/Library/Application Support/TGExtra"), selectedLanguageCode];
+	NSString *localizationFilePath = [NSString stringWithFormat:@"%@/TGExtraFE.bundle/%@.lproj/Localizable.strings", jbroot(@"/Library/Application Support/TGExtraFE"), selectedLanguageCode];
 	if (![[NSFileManager defaultManager] fileExistsAtPath:localizationFilePath]) {
-		localizationFilePath = [NSString stringWithFormat:@"%@/TGExtra.bundle/%@.lproj/Localizable.strings", [[NSBundle mainBundle] resourcePath], selectedLanguageCode];
+		localizationFilePath = [NSString stringWithFormat:@"%@/TGExtraFE.bundle/%@.lproj/Localizable.strings", [[NSBundle mainBundle] resourcePath], selectedLanguageCode];
 	}
 
 	NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:localizationFilePath];
@@ -36,12 +36,12 @@
 + (NSString *)localizedStringForKey:(NSString *)key {
 	if (!key) return nil;
 
-	NSString *localizedString = [[TGExtraLocalization shared].localization get:key];
+	NSString *localizedString = [[TGExtraFELocalization shared].localization get:key];
 
 	if (!localizedString || [localizedString isEqualToString:key]) {
-		NSString *englishPath = [NSString stringWithFormat:@"%@/TGExtra.bundle/en.lproj/Localizable.strings", jbroot(@"/Library/Application Support/TGExtra")];
+		NSString *englishPath = [NSString stringWithFormat:@"%@/TGExtraFE.bundle/en.lproj/Localizable.strings", jbroot(@"/Library/Application Support/TGExtraFE")];
 		if (![[NSFileManager defaultManager] fileExistsAtPath:englishPath]) {
-			englishPath = [NSString stringWithFormat:@"%@/TGExtra.bundle/en.lproj/Localizable.strings", [[NSBundle mainBundle] resourcePath]];
+			englishPath = [NSString stringWithFormat:@"%@/TGExtraFE.bundle/en.lproj/Localizable.strings", [[NSBundle mainBundle] resourcePath]];
 		}
 		NSDictionary *english = [NSDictionary dictionaryWithContentsOfFile:englishPath];
 		return english[key] ?: key;

@@ -36,7 +36,7 @@
 #define TG_DYLD_CHAINED_PTR_START_MULTI     0x8000
 #define TG_DYLD_CHAINED_PTR_START_LAST      0x8000
 
-struct TGExtraChainedFixupsHeader {
+struct TGExtraFEChainedFixupsHeader {
     uint32_t fixupsVersion;
     uint32_t startsOffset;
     uint32_t importsOffset;
@@ -46,7 +46,7 @@ struct TGExtraChainedFixupsHeader {
     uint32_t symbolsFormat;
 };
 
-static uint64_t TGExtraReadULEB128(const uint8_t **cursor, const uint8_t *end) {
+static uint64_t TGExtraFEReadULEB128(const uint8_t **cursor, const uint8_t *end) {
     uint64_t result = 0;
     unsigned shift = 0;
     while (*cursor < end && shift < 64) {
@@ -58,7 +58,7 @@ static uint64_t TGExtraReadULEB128(const uint8_t **cursor, const uint8_t *end) {
     return result;
 }
 
-static int64_t TGExtraReadSLEB128(const uint8_t **cursor, const uint8_t *end) {
+static int64_t TGExtraFEReadSLEB128(const uint8_t **cursor, const uint8_t *end) {
     int64_t result = 0;
     unsigned shift = 0;
     uint8_t byte = 0;
@@ -72,7 +72,7 @@ static int64_t TGExtraReadSLEB128(const uint8_t **cursor, const uint8_t *end) {
     return result;
 }
 
-static int TGExtraReplaceBinding(void **binding,
+static int TGExtraFEReplaceBinding(void **binding,
                                  void *replacement,
                                  void **original) {
     if (original && *original == NULL) *original = *binding;
@@ -89,19 +89,19 @@ static int TGExtraReplaceBinding(void **binding,
     return 1;
 }
 
-static BOOL TGExtraSymbolMatches(const char *candidate, const char *symbolName) {
+static BOOL TGExtraFESymbolMatches(const char *candidate, const char *symbolName) {
     if (!candidate) return NO;
     if (candidate[0] == '_') candidate++;
     return strcmp(candidate, symbolName) == 0;
 }
 
-static BOOL TGExtraRangeIsValid(uint64_t offset,
+static BOOL TGExtraFERangeIsValid(uint64_t offset,
                                 uint64_t length,
                                 uint64_t totalLength) {
     return offset <= totalLength && length <= totalLength - offset;
 }
 
-static int TGExtraWalkChainedFixup(const uint8_t *fileBytes,
+static int TGExtraFEWalkChainedFixup(const uint8_t *fileBytes,
                                    size_t fileLength,
                                    uint64_t fileOffset,
                                    uintptr_t runtimeAddress,
@@ -112,7 +112,7 @@ static int TGExtraWalkChainedFixup(const uint8_t *fileBytes,
                                    void **original) {
     int replaced = 0;
     uint32_t iterations = 0;
-    while (TGExtraRangeIsValid(fileOffset, sizeof(uint64_t), fileLength) &&
+    while (TGExtraFERangeIsValid(fileOffset, sizeof(uint64_t), fileLength) &&
            iterations++ < 100000) {
         uint64_t rawPointer = 0;
         memcpy(&rawPointer, fileBytes + fileOffset, sizeof(rawPointer));
@@ -132,7 +132,7 @@ static int TGExtraWalkChainedFixup(const uint8_t *fileBytes,
         }
 
         if (isBind && ordinal < importsCount && targetImports[ordinal]) {
-            replaced += TGExtraReplaceBinding((void **)runtimeAddress,
+            replaced += TGExtraFEReplaceBinding((void **)runtimeAddress,
                                               replacement,
                                               original);
         }
@@ -145,7 +145,7 @@ static int TGExtraWalkChainedFixup(const uint8_t *fileBytes,
     return replaced;
 }
 
-static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader,
+static int TGExtraFERebindChainedFixups(const struct mach_header_64 *runtimeHeader,
                                       intptr_t slide,
                                       const char *imagePath,
                                       const char *symbolName,
@@ -175,13 +175,13 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
     uint32_t segmentCount = 0;
     uint64_t commandOffset = sizeof(struct mach_header_64);
     for (uint32_t index = 0; index < fileHeader->ncmds; index++) {
-        if (!TGExtraRangeIsValid(commandOffset,
+        if (!TGExtraFERangeIsValid(commandOffset,
                                  sizeof(struct load_command),
                                  fileLength)) return 0;
         const struct load_command *command =
             (const struct load_command *)(fileBytes + commandOffset);
         if (command->cmdsize < sizeof(struct load_command) ||
-            !TGExtraRangeIsValid(commandOffset, command->cmdsize, fileLength)) {
+            !TGExtraFERangeIsValid(commandOffset, command->cmdsize, fileLength)) {
             return 0;
         }
         if (command->cmd == LC_SEGMENT_64 && segmentCount < 64) {
@@ -194,21 +194,21 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
         commandOffset += command->cmdsize;
     }
     if (!fixupsCommand ||
-        !TGExtraRangeIsValid(fixupsCommand->dataoff,
+        !TGExtraFERangeIsValid(fixupsCommand->dataoff,
                              fixupsCommand->datasize,
                              fileLength) ||
-        fixupsCommand->datasize < sizeof(struct TGExtraChainedFixupsHeader)) {
+        fixupsCommand->datasize < sizeof(struct TGExtraFEChainedFixupsHeader)) {
         return 0;
     }
 
     const uint8_t *fixupsBase = fileBytes + fixupsCommand->dataoff;
     const uint64_t fixupsLength = fixupsCommand->datasize;
-    const struct TGExtraChainedFixupsHeader *fixupsHeader =
-        (const struct TGExtraChainedFixupsHeader *)fixupsBase;
+    const struct TGExtraFEChainedFixupsHeader *fixupsHeader =
+        (const struct TGExtraFEChainedFixupsHeader *)fixupsBase;
     if (fixupsHeader->symbolsFormat != 0 ||
         fixupsHeader->importsCount == 0 ||
         fixupsHeader->importsCount > 1000000 ||
-        !TGExtraRangeIsValid(fixupsHeader->symbolsOffset, 1, fixupsLength)) {
+        !TGExtraFERangeIsValid(fixupsHeader->symbolsOffset, 1, fixupsLength)) {
         return 0;
     }
 
@@ -226,7 +226,7 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
         default:
             return 0;
     }
-    if (!TGExtraRangeIsValid(fixupsHeader->importsOffset,
+    if (!TGExtraFERangeIsValid(fixupsHeader->importsOffset,
                              (uint64_t)fixupsHeader->importsCount * importSize,
                              fixupsLength)) {
         return 0;
@@ -255,7 +255,7 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
         if (nameOffset >= symbolsLength) continue;
         const char *candidate = symbolsBase + nameOffset;
         if (!memchr(candidate, '\0', (size_t)(symbolsLength - nameOffset))) continue;
-        if (TGExtraSymbolMatches(candidate, symbolName)) {
+        if (TGExtraFESymbolMatches(candidate, symbolName)) {
             targetImports[index] = 1;
             foundImport = YES;
         }
@@ -265,7 +265,7 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
         return 0;
     }
 
-    if (!TGExtraRangeIsValid(fixupsHeader->startsOffset,
+    if (!TGExtraFERangeIsValid(fixupsHeader->startsOffset,
                              sizeof(uint32_t),
                              fixupsLength)) {
         free(targetImports);
@@ -276,7 +276,7 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
     uint32_t startsSegmentCount = 0;
     memcpy(&startsSegmentCount, startsBase, sizeof(startsSegmentCount));
     if (startsSegmentCount > segmentCount ||
-        !TGExtraRangeIsValid(sizeof(uint32_t),
+        !TGExtraFERangeIsValid(sizeof(uint32_t),
                              (uint64_t)startsSegmentCount * sizeof(uint32_t),
                              startsLength)) {
         free(targetImports);
@@ -293,7 +293,7 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
                    ((uint64_t)segmentIndex * sizeof(uint32_t)),
                sizeof(segmentInfoOffset));
         if (segmentInfoOffset == 0 ||
-            !TGExtraRangeIsValid(segmentInfoOffset, 22, startsLength)) {
+            !TGExtraFERangeIsValid(segmentInfoOffset, 22, startsLength)) {
             continue;
         }
 
@@ -314,10 +314,10 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
             continue;
         }
         if (segmentInfoSize < 22 ||
-            !TGExtraRangeIsValid(segmentInfoOffset,
+            !TGExtraFERangeIsValid(segmentInfoOffset,
                                  segmentInfoSize,
                                  startsLength) ||
-            !TGExtraRangeIsValid(22,
+            !TGExtraFERangeIsValid(22,
                                  (uint64_t)pageCount * sizeof(uint16_t),
                                  segmentInfoSize)) {
             continue;
@@ -351,7 +351,7 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
                 const uintptr_t runtimeAddress = (uintptr_t)runtimeHeader +
                     (uintptr_t)runtimeSegmentOffset +
                     (uintptr_t)pageOffset + chainStart;
-                replaced += TGExtraWalkChainedFixup(
+                replaced += TGExtraFEWalkChainedFixup(
                     fileBytes,
                     fileLength,
                     fileOffset,
@@ -371,7 +371,7 @@ static int TGExtraRebindChainedFixups(const struct mach_header_64 *runtimeHeader
     return replaced;
 }
 
-static int TGExtraRebindDyldInfo(const uint8_t *stream,
+static int TGExtraFERebindDyldInfo(const uint8_t *stream,
                                  size_t streamSize,
                                  BOOL isLazy,
                                  intptr_t slide,
@@ -392,11 +392,11 @@ static int TGExtraRebindDyldInfo(const uint8_t *stream,
 #define TG_EXTRA_DO_BIND() do { \
     if (segmentIndex < segmentCount && currentSymbol && \
         segmentOffset + sizeof(void *) <= segments[segmentIndex]->vmsize && \
-        TGExtraSymbolMatches(currentSymbol, symbolName)) { \
+        TGExtraFESymbolMatches(currentSymbol, symbolName)) { \
         void **binding = (void **)((uintptr_t)slide + \
                                    segments[segmentIndex]->vmaddr + \
                                    segmentOffset); \
-        replaced += TGExtraReplaceBinding(binding, replacement, original); \
+        replaced += TGExtraFEReplaceBinding(binding, replacement, original); \
     } \
 } while (0)
 
@@ -419,7 +419,7 @@ static int TGExtraRebindDyldInfo(const uint8_t *stream,
             case TG_BIND_OPCODE_SET_TYPE_IMM:
                 break;
             case TG_BIND_OPCODE_SET_DYLIB_ORDINAL_ULEB:
-                (void)TGExtraReadULEB128(&cursor, end);
+                (void)TGExtraFEReadULEB128(&cursor, end);
                 break;
             case TG_BIND_OPCODE_SET_SYMBOL_TRAILING_FLAGS_IMM: {
                 currentSymbol = (const char *)cursor;
@@ -432,14 +432,14 @@ static int TGExtraRebindDyldInfo(const uint8_t *stream,
                 break;
             }
             case TG_BIND_OPCODE_SET_ADDEND_SLEB:
-                (void)TGExtraReadSLEB128(&cursor, end);
+                (void)TGExtraFEReadSLEB128(&cursor, end);
                 break;
             case TG_BIND_OPCODE_SET_SEGMENT_AND_OFFSET_ULEB:
                 segmentIndex = immediate;
-                segmentOffset = TGExtraReadULEB128(&cursor, end);
+                segmentOffset = TGExtraFEReadULEB128(&cursor, end);
                 break;
             case TG_BIND_OPCODE_ADD_ADDR_ULEB:
-                segmentOffset += TGExtraReadULEB128(&cursor, end);
+                segmentOffset += TGExtraFEReadULEB128(&cursor, end);
                 break;
             case TG_BIND_OPCODE_DO_BIND:
                 TG_EXTRA_DO_BIND();
@@ -447,15 +447,15 @@ static int TGExtraRebindDyldInfo(const uint8_t *stream,
                 break;
             case TG_BIND_OPCODE_DO_BIND_ADD_ADDR_ULEB:
                 TG_EXTRA_DO_BIND();
-                segmentOffset += sizeof(void *) + TGExtraReadULEB128(&cursor, end);
+                segmentOffset += sizeof(void *) + TGExtraFEReadULEB128(&cursor, end);
                 break;
             case TG_BIND_OPCODE_DO_BIND_ADD_ADDR_IMM_SCALED:
                 TG_EXTRA_DO_BIND();
                 segmentOffset += sizeof(void *) + immediate * sizeof(void *);
                 break;
             case TG_BIND_OPCODE_DO_BIND_ULEB_TIMES_SKIPPING_ULEB: {
-                uint64_t count = TGExtraReadULEB128(&cursor, end);
-                uint64_t skip = TGExtraReadULEB128(&cursor, end);
+                uint64_t count = TGExtraFEReadULEB128(&cursor, end);
+                uint64_t skip = TGExtraFEReadULEB128(&cursor, end);
                 for (uint64_t index = 0; index < count; index++) {
                     TG_EXTRA_DO_BIND();
                     segmentOffset += sizeof(void *) + skip;
@@ -472,7 +472,7 @@ static int TGExtraRebindDyldInfo(const uint8_t *stream,
     return replaced;
 }
 
-static int TGExtraRebindSection(const struct section_64 *section,
+static int TGExtraFERebindSection(const struct section_64 *section,
                                 intptr_t slide,
                                 struct nlist_64 *symbolTable,
                                 char *stringTable,
@@ -507,12 +507,12 @@ static int TGExtraRebindSection(const struct section_64 *section,
             *original = bindings[index];
         }
 
-        replaced += TGExtraReplaceBinding(&bindings[index], replacement, original);
+        replaced += TGExtraFEReplaceBinding(&bindings[index], replacement, original);
     }
     return replaced;
 }
 
-int TGExtraRebindSymbol(const char *symbolName, void *replacement, void **original) {
+int TGExtraFERebindSymbol(const char *symbolName, void *replacement, void **original) {
     if (!symbolName || !replacement) return 0;
     int replaced = 0;
 
@@ -549,7 +549,7 @@ int TGExtraRebindSymbol(const char *symbolName, void *replacement, void **origin
             cursor += command->cmdsize;
         }
 
-        replaced += TGExtraRebindChainedFixups(
+        replaced += TGExtraFERebindChainedFixups(
             header,
             slide,
             _dyld_get_image_name(imageIndex),
@@ -561,7 +561,7 @@ int TGExtraRebindSymbol(const char *symbolName, void *replacement, void **origin
         uintptr_t linkeditBase = (uintptr_t)slide + linkedit->vmaddr - linkedit->fileoff;
 
         if (dyldInfo) {
-            replaced += TGExtraRebindDyldInfo(
+            replaced += TGExtraFERebindDyldInfo(
                 (const uint8_t *)(linkeditBase + dyldInfo->bind_off),
                 dyldInfo->bind_size,
                 NO,
@@ -571,7 +571,7 @@ int TGExtraRebindSymbol(const char *symbolName, void *replacement, void **origin
                 symbolName,
                 replacement,
                 original);
-            replaced += TGExtraRebindDyldInfo(
+            replaced += TGExtraFERebindDyldInfo(
                 (const uint8_t *)(linkeditBase + dyldInfo->weak_bind_off),
                 dyldInfo->weak_bind_size,
                 NO,
@@ -581,7 +581,7 @@ int TGExtraRebindSymbol(const char *symbolName, void *replacement, void **origin
                 symbolName,
                 replacement,
                 original);
-            replaced += TGExtraRebindDyldInfo(
+            replaced += TGExtraFERebindDyldInfo(
                 (const uint8_t *)(linkeditBase + dyldInfo->lazy_bind_off),
                 dyldInfo->lazy_bind_size,
                 YES,
@@ -609,7 +609,7 @@ int TGExtraRebindSymbol(const char *symbolName, void *replacement, void **origin
                 const struct section_64 *sections =
                     (const struct section_64 *)(segment + 1);
                 for (uint32_t sectionIndex = 0; sectionIndex < segment->nsects; sectionIndex++) {
-                    replaced += TGExtraRebindSection(&sections[sectionIndex],
+                    replaced += TGExtraFERebindSection(&sections[sectionIndex],
                                                      slide,
                                                      symbolTable,
                                                      stringTable,
@@ -625,31 +625,31 @@ int TGExtraRebindSymbol(const char *symbolName, void *replacement, void **origin
     return replaced;
 }
 
-struct TGExtraDyldInterposeTuple {
+struct TGExtraFEDyldInterposeTuple {
     const void *replacement;
     const void *replacee;
 };
 
-typedef void (*TGExtraDyldDynamicInterposeFunction)(
+typedef void (*TGExtraFEDyldDynamicInterposeFunction)(
     const struct mach_header *header,
-    const struct TGExtraDyldInterposeTuple tuples[],
+    const struct TGExtraFEDyldInterposeTuple tuples[],
     size_t count
 );
 
-int TGExtraDynamicInterpose(void *replacee, void *replacement) {
+int TGExtraFEDynamicInterpose(void *replacee, void *replacement) {
     if (!replacee || !replacement) return 0;
 
-    TGExtraDyldDynamicInterposeFunction dynamicInterpose =
-        (TGExtraDyldDynamicInterposeFunction)dlsym(RTLD_DEFAULT,
+    TGExtraFEDyldDynamicInterposeFunction dynamicInterpose =
+        (TGExtraFEDyldDynamicInterposeFunction)dlsym(RTLD_DEFAULT,
                                                    "dyld_dynamic_interpose");
     if (!dynamicInterpose) {
         dynamicInterpose =
-            (TGExtraDyldDynamicInterposeFunction)dlsym(RTLD_DEFAULT,
+            (TGExtraFEDyldDynamicInterposeFunction)dlsym(RTLD_DEFAULT,
                                                        "_dyld_dynamic_interpose");
     }
     if (!dynamicInterpose) return 0;
 
-    const struct TGExtraDyldInterposeTuple tuple = {
+    const struct TGExtraFEDyldInterposeTuple tuple = {
         .replacement = replacement,
         .replacee = replacee
     };
@@ -664,13 +664,15 @@ int TGExtraDynamicInterpose(void *replacee, void *replacement) {
     return interposedImages;
 }
 
-extern void TGExtraInstallNativeScheduleHook(void);
-extern void TGExtraInstallNetworkServiceHooks(void);
-extern int TGExtraInstallNativeCopyProtectionHooks(void);
+extern void TGExtraFEInstallNativeScheduleHook(void);
+extern void TGExtraFEInstallNetworkServiceHooks(void);
+extern int TGExtraFEInstallNativeCopyProtectionHooks(void);
+extern void TGExtraFEPreparePreferences(void);
 
 __attribute__((constructor))
-static void TGExtraNativeScheduleBootstrap(void) {
-    TGExtraInstallNetworkServiceHooks();
-    TGExtraInstallNativeScheduleHook();
-    TGExtraInstallNativeCopyProtectionHooks();
+static void TGExtraFENativeScheduleBootstrap(void) {
+    TGExtraFEPreparePreferences();
+    TGExtraFEInstallNetworkServiceHooks();
+    TGExtraFEInstallNativeScheduleHook();
+    TGExtraFEInstallNativeCopyProtectionHooks();
 }

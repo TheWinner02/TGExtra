@@ -6,12 +6,12 @@
 #define kUpdateDeleteChannelMessages -1020437742
 #define kVectorConstructor 481674261
 #define kGzipPackedConstructor ((int32_t)0x3072CFA1)
-#define kDeletedMessageIdsKey @"TGExtraDeletedMessageIds"
-#define kMessageDeletedNotification @"TGExtraMessageDeletedRealtime"
+#define kDeletedMessageIdsKey @"TGExtraFEDeletedMessageIds"
+#define kMessageDeletedNotification @"TGExtraFEMessageDeletedRealtime"
 
-static BOOL TGExtraUsesSharedSerialization;
+static BOOL TGExtraFEUsesSharedSerialization;
 
-static void TGExtraRecordDeletedMessageIds(NSArray<NSNumber *> *messageIds) {
+static void TGExtraFERecordDeletedMessageIds(NSArray<NSNumber *> *messageIds) {
     if (messageIds.count == 0) return;
 
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
@@ -33,7 +33,7 @@ static void TGExtraRecordDeletedMessageIds(NSArray<NSNumber *> *messageIds) {
     });
 }
 
-static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
+static NSData *TGExtraFENeutralizeDeleteUpdates(NSData *data, id transport) {
     if (!data || data.length < 8) return nil;
 
     int32_t constructor = 0;
@@ -57,7 +57,7 @@ static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
 
         if (packedLength > 0 && offset + packedLength <= data.length) {
             NSData *uncompressed = decompressGzip(bytes + offset, packedLength);
-            return TGExtraNeutralizeDeleteUpdates(uncompressed, transport);
+            return TGExtraFENeutralizeDeleteUpdates(uncompressed, transport);
         }
         return nil;
     }
@@ -113,12 +113,12 @@ static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
         if (word == kUpdateDeleteChannelMessages) {
             memcpy(&channelId, bytes + offset + 4, sizeof(channelId));
         }
-        [TGExtraDeletedMessageCleaner recordIds:batchIds channelId:@(channelId) transport:transport];
+        [TGExtraFEDeletedMessageCleaner recordIds:batchIds channelId:@(channelId) transport:transport];
         memset(bytes + idsOffset, 0, idsLength);
         changed = YES;
     }
 
-    if (changed) TGExtraRecordDeletedMessageIds(deletedIds);
+    if (changed) TGExtraFERecordDeletedMessageIds(deletedIds);
     return changed ? result : nil;
 }
 
@@ -132,7 +132,7 @@ static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
     responseParser:(id (^)(NSData *))responseParser {
     // Only the exact one-shot request created by the eye button bypasses the
     // read blocker. Never toggle the global privacy setting, even temporarily.
-    if ([TGExtraManualReadTransport isAuthorizedRequest:self payload:payload]) {
+    if ([TGExtraFEManualReadTransport isAuthorizedRequest:self payload:payload]) {
         self.fakeData = nil;
         %orig(payload, metadata, shortMetadata, responseParser);
         return;
@@ -195,7 +195,7 @@ static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
 
 - (void)mtProtoDidAddService:(id)transport {
     %orig;
-    [TGExtraManualReadTransport registerService:self transport:transport];
+    [TGExtraFEManualReadTransport registerService:self transport:transport];
 }
 
 - (void)addRequest:(MTRequest *)request {
@@ -246,8 +246,8 @@ static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
 %hook MTProto
 
 - (id)parseMessage:(NSData *)data {
-    if (!TGExtraUsesSharedSerialization && [[NSUserDefaults standardUserDefaults] boolForKey:kAntiRevoke]) {
-        NSData *patched = TGExtraNeutralizeDeleteUpdates(data, self);
+    if (!TGExtraFEUsesSharedSerialization && [[NSUserDefaults standardUserDefaults] boolForKey:kAntiRevoke]) {
+        NSData *patched = TGExtraFENeutralizeDeleteUpdates(data, self);
         if (patched) return %orig(patched);
     }
     return %orig;
@@ -258,11 +258,11 @@ static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
 // Both MtProtoKit and the Rust engine deliver pushed updates through this
 // account-owned serializer. Its identity is matched to MTContext.serialization,
 // so deletion records remain scoped to the originating account.
-%group TGExtraSharedSerialization
-%hook TGExtraSerialization
+%group TGExtraFESharedSerialization
+%hook TGExtraFESerialization
 - (id)parseMessage:(NSData *)data {
     if ([[NSUserDefaults standardUserDefaults] boolForKey:kAntiRevoke]) {
-        NSData *patched = TGExtraNeutralizeDeleteUpdates(data, self);
+        NSData *patched = TGExtraFENeutralizeDeleteUpdates(data, self);
         if (patched) return %orig(patched);
     }
     return %orig;
@@ -271,11 +271,12 @@ static NSData *TGExtraNeutralizeDeleteUpdates(NSData *data, id transport) {
 %end
 
 %ctor {
+    TGExtraFEPreparePreferences();
     %init;
     Class serialization = NSClassFromString(@"_TtC12TelegramCore13Serialization");
     Method parse = class_getInstanceMethod(serialization, @selector(parseMessage:));
     if (parse && method_getNumberOfArguments(parse) == 3) {
-        %init(TGExtraSharedSerialization, TGExtraSerialization = serialization);
-        TGExtraUsesSharedSerialization = YES;
+        %init(TGExtraFESharedSerialization, TGExtraFESerialization = serialization);
+        TGExtraFEUsesSharedSerialization = YES;
     }
 }

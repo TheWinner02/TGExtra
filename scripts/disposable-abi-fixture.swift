@@ -9,8 +9,8 @@ private final class FixtureDisposable: Disposable {
     }
 }
 
-@_silgen_name("TGExtraFixtureMakeDisposable")
+@_silgen_name("TGExtraFEFixtureMakeDisposable")
 public func makeFixtureDisposable() -> Disposable { FixtureDisposable() }
 
-@_silgen_name("TGExtraFixtureDisposalCount")
+@_silgen_name("TGExtraFEFixtureDisposalCount")
 public func fixtureDisposalCount() -> Int { disposalCount }

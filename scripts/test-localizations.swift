@@ -4,7 +4,7 @@ import Foundation
 private struct LocalizationTests {
     static func main() throws {
         let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        let bundle = root.appendingPathComponent("TGExtra.bundle")
+        let bundle = root.appendingPathComponent("TGExtraFE.bundle")
         let manifest = try JSONSerialization.jsonObject(with: Data(contentsOf: bundle.appendingPathComponent("langs.json"))) as! [[String: String]]
         let languages = manifest.compactMap { $0["code"] }
         precondition(languages.count == manifest.count && Set(languages).count == languages.count)

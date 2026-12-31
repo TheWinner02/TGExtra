@@ -11,7 +11,7 @@
 #import <ptrauth.h>
 #endif
 
-bool TGExtraCanUseOpaqueSwiftABI(void) {
+bool TGExtraFECanUseOpaqueSwiftABI(void) {
 #if __has_feature(ptrauth_calls)
     // Do not reinterpret a witness belonging to a different protocol with a
     // different arm64e declaration discriminator. Legacy clients keep their
@@ -26,14 +26,14 @@ bool TGExtraCanUseOpaqueSwiftABI(void) {
 // argument and the request in Swift's self/context register. Call the exported
 // native method, which invokes its own typed callback and telemetry. A Swift
 // closure with a different nominal Result type must not impersonate that ABI.
-typedef void __attribute__((swiftcall)) (*TGExtraNetworkCompletion)(
+typedef void __attribute__((swiftcall)) (*TGExtraFENetworkCompletion)(
     const void *result, void * __attribute__((swift_context)) request);
 
-int TGExtraCompleteNetworkRequest(const void *request, const void *result) {
-    static TGExtraNetworkCompletion completion;
+int TGExtraFECompleteNetworkRequest(const void *request, const void *result) {
+    static TGExtraFENetworkCompletion completion;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        completion = (TGExtraNetworkCompletion)dlsym(RTLD_DEFAULT,
+        completion = (TGExtraFENetworkCompletion)dlsym(RTLD_DEFAULT,
             "$s12TelegramCore20NetworkEngineRequestC9completedyys6ResultOyAA0cD8ResponseVAA0cdE7FailureVGF");
     });
     if (!completion || !request || !result) return 0;
@@ -46,20 +46,20 @@ int TGExtraCompleteNetworkRequest(const void *request, const void *result) {
 extern void *swift_retain(void *context);
 extern void swift_release(void *context);
 
-void TGExtraRetainSwiftParserContext(const void *context) {
+void TGExtraFERetainSwiftParserContext(const void *context) {
     if (context) (void)swift_retain((void *)context);
 }
 
-void TGExtraReleaseSwiftParserContext(const void *context) {
+void TGExtraFEReleaseSwiftParserContext(const void *context) {
     if (context) swift_release((void *)context);
 }
 
-typedef void __attribute__((swiftcall)) (*TGExtraNetworkParser)(
+typedef void __attribute__((swiftcall)) (*TGExtraFENetworkParser)(
     void * __attribute__((swift_indirect_result)) result,
     uintptr_t dataLow, uintptr_t dataHigh,
     void * __attribute__((swift_context)) context);
 
-int TGExtraParseNetworkResponse(const void *parser, const void *data, void *result) {
+int TGExtraFEParseNetworkResponse(const void *parser, const void *data, void *result) {
     if (!parser || !data || !result || sizeof(uintptr_t) != 8) return 0;
     // The native LLVM signature returns Any? indirectly and passes Data as
     // two direct words. Keep the opaque context in Swift's context register.
@@ -68,29 +68,29 @@ int TGExtraParseNetworkResponse(const void *parser, const void *data, void *resu
     memcpy(words, parser, sizeof(words));
     memcpy(dataWords, data, sizeof(dataWords));
     if (!words[0]) return 0;
-    ((TGExtraNetworkParser)words[0])(result, dataWords[0], dataWords[1], (void *)words[1]);
+    ((TGExtraFENetworkParser)words[0])(result, dataWords[0], dataWords[1], (void *)words[1]);
     return 1;
 }
 
-extern void TGExtraApplyNetworkResponseFilter(const void *context, const void *data, void *result);
+extern void TGExtraFEApplyNetworkResponseFilter(const void *context, const void *data, void *result);
 
-static void __attribute__((swiftcall)) TGExtraFilteredNetworkParser(
+static void __attribute__((swiftcall)) TGExtraFEFilteredNetworkParser(
     void * __attribute__((swift_indirect_result)) result,
     uintptr_t dataLow, uintptr_t dataHigh,
     void * __attribute__((swift_context)) context) {
     uintptr_t data[2] = {dataLow, dataHigh};
-    TGExtraApplyNetworkResponseFilter(context, data, result);
+    TGExtraFEApplyNetworkResponseFilter(context, data, result);
 }
 
-const void *TGExtraNetworkParserThunk(void) {
-    return (const void *)TGExtraFilteredNetworkParser;
+const void *TGExtraFENetworkParserThunk(void) {
+    return (const void *)TGExtraFEFilteredNetworkParser;
 }
 
 // A non-generic class-bound Swift protocol with exactly one method has a
 // conformance pointer and one method in its witness table. Validate the native
 // descriptor before touching any table. Generic/resilient conformances are
 // deliberately rejected rather than guessing their storage.
-int TGExtraHookNetworkServices(const void *replacement,
+int TGExtraFEHookNetworkServices(const void *replacement,
                               void (*registered)(const void *, const void *)) {
     const uint8_t *protocol = dlsym(RTLD_DEFAULT, "$s12TelegramCore27NetworkEngineRequestServiceMp");
     if (!protocol || !replacement || !registered) return 0;

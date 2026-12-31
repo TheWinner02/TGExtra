@@ -17,21 +17,21 @@
 - (void)stop;
 @end
 
-static NSMapTable *TGExtraManualReadServices;
-static char TGExtraManualReadPayloadKey;
+static NSMapTable *TGExtraFEManualReadServices;
+static char TGExtraFEManualReadPayloadKey;
 
-@implementation TGExtraManualReadTransport
+@implementation TGExtraFEManualReadTransport
 
 + (NSString *)textForKey:(NSString *)key {
-    return [TGExtraLocalization localizedStringForKey:key];
+    return [TGExtraFELocalization localizedStringForKey:key];
 }
 
 + (void)registerService:(id)service transport:(id)transport {
     if (!service || !transport) return;
     void (^registerOnMain)(void) = ^{
-        if (!TGExtraManualReadServices) TGExtraManualReadServices = [NSMapTable weakToWeakObjectsMapTable];
+        if (!TGExtraFEManualReadServices) TGExtraFEManualReadServices = [NSMapTable weakToWeakObjectsMapTable];
         // Exact MTProto identity, never a global last-used account/service.
-        [TGExtraManualReadServices setObject:service forKey:transport];
+        [TGExtraFEManualReadServices setObject:service forKey:transport];
     };
     if (NSThread.isMainThread) registerOnMain();
     else dispatch_async(dispatch_get_main_queue(), registerOnMain);
@@ -60,7 +60,7 @@ static char TGExtraManualReadPayloadKey;
     [self registerService:service transport:transport];
     [transport resume];
     [self sendPayload:payload transport:transport completion:^(NSString *error) {
-        [TGExtraManualReadServices removeObjectForKey:transport];
+        [TGExtraFEManualReadServices removeObjectForKey:transport];
         [transport removeMessageService:service];
         [transport stop];
         completion(error);
@@ -68,7 +68,7 @@ static char TGExtraManualReadPayloadKey;
 }
 
 + (BOOL)isAuthorizedRequest:(id)request payload:(NSData *)payload {
-    NSData *approved = objc_getAssociatedObject(request, &TGExtraManualReadPayloadKey);
+    NSData *approved = objc_getAssociatedObject(request, &TGExtraFEManualReadPayloadKey);
     if (!approved || ![approved isEqualToData:payload] || payload.length < 4) return NO;
     int32_t function = 0;
     [payload getBytes:&function length:4];
@@ -77,7 +77,7 @@ static char TGExtraManualReadPayloadKey;
 
 + (void)sendPayload:(NSData *)payload transport:(id)transport completion:(void (^)(NSString *))completion {
     NSAssert(NSThread.isMainThread, @"Manual read transport must run on main");
-    MTRequestMessageService *service = [TGExtraManualReadServices objectForKey:transport];
+    MTRequestMessageService *service = [TGExtraFEManualReadServices objectForKey:transport];
     Class requestClass = NSClassFromString(@"MTRequest");
     if (!service || !requestClass || ![service respondsToSelector:@selector(addRequest:)]) {
         completion([self textForKey:@"MANUAL_READ_TRANSPORT_UNAVAILABLE"]);
@@ -86,10 +86,10 @@ static char TGExtraManualReadPayloadKey;
     MTRequest *request = [[requestClass alloc] init];
     uint32_t requestFunction = 0;
     if (payload.length >= 4) [payload getBytes:&requestFunction length:4];
-    objc_setAssociatedObject(request, &TGExtraManualReadPayloadKey, [payload copy], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    [request setPayload:payload metadata:@"TGExtra.manualRead" shortMetadata:@"manualRead"
+    objc_setAssociatedObject(request, &TGExtraFEManualReadPayloadKey, [payload copy], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [request setPayload:payload metadata:@"TGExtraFE.manualRead" shortMetadata:@"manualRead"
         responseParser:^id(NSData *data) {
-            return [TGExtraManualReadResponse decodeData:data requestFunction:requestFunction];
+            return [TGExtraFEManualReadResponse decodeData:data requestFunction:requestFunction];
         }];
     request.needsTimeoutTimer = YES;
     __block BOOL finished = NO;
@@ -102,7 +102,7 @@ static char TGExtraManualReadPayloadKey;
         dispatch_async(dispatch_get_main_queue(), ^{
             NSString *(^details)(NSString *, NSString *) = ^NSString *(NSString *key, NSString *diagnostic) {
                 NSString *message = [NSString stringWithFormat:@"%@\n\n%@: %@", [self textForKey:key], [self textForKey:@"MANUAL_READ_DIAGNOSTIC"], diagnostic];
-                NSLog(@"[TGExtra Manual Read] request %08x: %@", requestFunction, diagnostic);
+                NSLog(@"[TGExtraFE Manual Read] request %08x: %@", requestFunction, diagnostic);
                 return message;
             };
             if (error) {
@@ -110,13 +110,13 @@ static char TGExtraManualReadPayloadKey;
                 if ([error respondsToSelector:@selector(errorCode)]) diagnostic = [diagnostic stringByAppendingFormat:@", code %d", error.errorCode];
                 finish(details(@"MANUAL_READ_SERVER_ERROR", diagnostic)); return;
             }
-            TGExtraManualReadResponse *decoded = nil;
-            if ([response isKindOfClass:TGExtraManualReadResponse.class]) decoded = response;
-            else if ([response isKindOfClass:NSData.class]) decoded = [TGExtraManualReadResponse decodeData:response requestFunction:requestFunction];
+            TGExtraFEManualReadResponse *decoded = nil;
+            if ([response isKindOfClass:TGExtraFEManualReadResponse.class]) decoded = response;
+            else if ([response isKindOfClass:NSData.class]) decoded = [TGExtraFEManualReadResponse decodeData:response requestFunction:requestFunction];
             if (!decoded) {
                 finish(details(@"MANUAL_READ_UNVERIFIED", [NSString stringWithFormat:@"unexpected result class %@", response ? NSStringFromClass([response class]) : @"nil"])); return;
             }
-            NSLog(@"[TGExtra Manual Read] request %08x: %@", requestFunction, decoded.diagnostic);
+            NSLog(@"[TGExtraFE Manual Read] request %08x: %@", requestFunction, decoded.diagnostic);
             finish(decoded.accepted ? nil : details(@"MANUAL_READ_UNVERIFIED", decoded.diagnostic));
         });
     };

@@ -1,4 +1,4 @@
-# TGExtra
+# TGExtraFE
 A simple Telegram iOS Tweak.
 
 To Open Tweak menu : Longpress screen with 3 finger (if no flex injected) of 4 fingers.
@@ -22,11 +22,13 @@ To Open Tweak menu : Longpress screen with 3 finger (if no flex injected) of 4 f
 
 ## Sideload package
 
-TGExtra keeps local copies of [SideloadFix](https://github.com/TheWinner02/SideloadFix/releases/tag/release) and [NSEFix](https://github.com/TheWinner02/NSEFix/releases/tag/release) in `vendor/sideload`. Build with `TGEXTRA_SIDELOAD_PACKAGE=1` to verify their SHA-256 checksums and include them under `Library/Application Support/TGExtra/Sideload` in the DEB. The IPA workflow uses this option and takes both libraries from the package. For local IPA preparation, extract the three dylibs from the DEB and include all three in the app before signing. Keep the existing extension patch step for clients that use it.
+TGExtraFE keeps local copies of [SideloadFix](https://github.com/TheWinner02/SideloadFix/releases/tag/release) and [NSEFix](https://github.com/TheWinner02/NSEFix/releases/tag/release) in `vendor/sideload`. Build with `TGEXTRAFE_SIDELOAD_PACKAGE=1` to verify their SHA-256 checksums and include them under `Library/Application Support/TGExtraFE/Sideload` in the DEB. The IPA workflow uses this option and takes both libraries from the package. For local IPA preparation, extract the three dylibs from the DEB and include all three in the app before signing. Keep the existing extension patch step for clients that use it.
 
 ## Ubuntu workflows
 
-**Build TGExtra DEB (Linux)** builds arm64 rootful, rootless and RootHide packages. **Build and Patch IPA (Linux)** takes the HTTPS URL of a decrypted arm64 IPA, builds the sideload DEB and uploads a patched IPA for signing. Both run on Ubuntu 24.04. Use the macOS workflows for arm64e builds and release publication.
+**Build TGExtraFE DEB (Linux)** builds arm64 rootful, rootless and RootHide packages. **Build and Patch IPA (Linux)** takes the HTTPS URL of a decrypted arm64 IPA, builds the sideload DEB and uploads a patched IPA for signing. Both run on Ubuntu 24.04. Use the macOS workflows for arm64e builds and release publication.
+
+The DEB keeps the package identifier `com.choco.tg` for upgrades. On the first launch after upgrading in the same app container, the tweak copies existing preferences and retained-message records to the new keys. For sideloading, start with an IPA that has no existing copy of the tweak and keep the installed app’s bundle identifier to retain its data.
 
 ## Disclaimer
 

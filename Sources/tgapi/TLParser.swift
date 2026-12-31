@@ -3,10 +3,10 @@ import tgapiC
 
 @objc(TLParser)
 class TLParser: NSObject {
-	private static let deletedIdsQueue = DispatchQueue(label: "com.tgextra.deletedIds",
+	private static let deletedIdsQueue = DispatchQueue(label: "com.tgextrafe.deletedIds",
 	                                                    attributes: .concurrent)
 	private static var deletedIds = Set<Int32>(
-		(UserDefaults.standard.array(forKey: "TGExtraDeletedMessageIds") as? [NSNumber] ?? [])
+		(UserDefaults.standard.array(forKey: "TGExtraFEDeletedMessageIds") as? [NSNumber] ?? [])
 			.map { $0.int32Value }
 	)
 
@@ -34,7 +34,7 @@ class TLParser: NSObject {
         var fileIds: [Int64]
     }
 
-    private static let automaticScheduleQueue = DispatchQueue(label: "com.tgextra.automaticSchedule")
+    private static let automaticScheduleQueue = DispatchQueue(label: "com.tgextrafe.automaticSchedule")
     private static var outgoingUploads: [Int64: UploadRecord] = [:]
     private static var lastScheduledDateByPeer: [String: Int64] = [:]
 
@@ -62,11 +62,11 @@ class TLParser: NSObject {
         ])
     private static let vectorConstructor: Int32 = 481674261
 
-    private static let automaticScheduleStatusKey = "TGExtraAutomaticScheduleStatus"
-    private static let automaticScheduleRecentIdsKey = "TGExtraAutomaticScheduleRecentIds"
+    private static let automaticScheduleStatusKey = "TGExtraFEAutomaticScheduleStatus"
+    private static let automaticScheduleRecentIdsKey = "TGExtraFEAutomaticScheduleRecentIds"
 
     @objc static func prepareDefaultSilent(_ data: NSData) -> NSData? {
-        guard UserDefaults.standard.bool(forKey: "TGExtraDefaultSilentMessages"),
+        guard UserDefaults.standard.bool(forKey: "TGExtraFEDefaultSilentMessages"),
               data.length >= 8 else {
             return data
         }
@@ -83,7 +83,7 @@ class TLParser: NSObject {
         guard flags & silentFlag == 0 else {
             UserDefaults.standard.set(
                 "Invio già silenzioso (RPC \(functionId))",
-                forKey: "TGExtraDefaultSilentStatus"
+                forKey: "TGExtraFEDefaultSilentStatus"
             )
             return data
         }
@@ -97,7 +97,7 @@ class TLParser: NSObject {
         )
         UserDefaults.standard.set(
             "Invio silenzioso applicato (RPC \(functionId))",
-            forKey: "TGExtraDefaultSilentStatus"
+            forKey: "TGExtraFEDefaultSilentStatus"
         )
         return result
     }
@@ -123,7 +123,7 @@ class TLParser: NSObject {
 
         // The native UI checks work for both cached and newly loaded messages.
         // Do not decode/re-encode a newer TL layer with the embedded old parser.
-        if TGExtraUsesNativeCopyProtection() != 0 { return data }
+        if TGExtraFEUsesNativeCopyProtection() != 0 { return data }
 		
 		let buffer1 = Buffer(nsData: data)
 		let reader = BufferReader(buffer1)
@@ -344,8 +344,8 @@ class TLParser: NSObject {
         }
         let defaults = UserDefaults.standard
         let removed = Set(messageIds.map { $0.int32Value })
-        let saved = defaults.array(forKey: "TGExtraDeletedMessageIds") as? [NSNumber] ?? []
-        defaults.set(saved.filter { !removed.contains($0.int32Value) }, forKey: "TGExtraDeletedMessageIds")
+        let saved = defaults.array(forKey: "TGExtraFEDeletedMessageIds") as? [NSNumber] ?? []
+        defaults.set(saved.filter { !removed.contains($0.int32Value) }, forKey: "TGExtraFEDeletedMessageIds")
     }
 
     private static func readObject<T>(_ reader: BufferReader, as type: T.Type) -> T? {
@@ -507,7 +507,7 @@ class TLParser: NSObject {
     }
 
     // Read only the stable wire representation needed to locate schedule_date.
-    // This avoids depending on TGExtra's generated API layer, which predates Telegram 12.9.x.
+    // This avoids depending on TGExtraFE's generated API layer, which predates Telegram 12.9.x.
     private static func readRawPeerKey(_ reader: BufferReader) -> String? {
         guard let signature = reader.readInt32() else { return nil }
         switch signature {
@@ -653,7 +653,7 @@ class TLParser: NSObject {
     }
 
     @objc static func prepareAutomaticSchedule(_ data: NSData) -> NSData? {
-        guard UserDefaults.standard.bool(forKey: "TGExtraAutomaticSchedule") else { return data }
+        guard UserDefaults.standard.bool(forKey: "TGExtraFEAutomaticSchedule") else { return data }
 
         let reader = BufferReader(Buffer(nsData: data))
         guard let functionId = reader.readInt32() else { return data }

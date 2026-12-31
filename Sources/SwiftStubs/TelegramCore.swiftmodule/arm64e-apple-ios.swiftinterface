@@ -5,7 +5,7 @@ import Swift
 import Postbox
 public class Account {}
 public enum EnqueueMessage {
-  case _tgExtraPlaceholder
+  case _tgExtraFEPlaceholder
   public var attributes: Swift.Array<any MessageAttribute> { get }
   public func withUpdatedAttributes(_ f: (Swift.Array<any MessageAttribute>) -> Swift.Array<any MessageAttribute>) -> TelegramCore.EnqueueMessage
 }

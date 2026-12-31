@@ -106,7 +106,7 @@ bool shouldFixFilePicker() {
 		return %orig;
 	}
 		
-    if ([self.path containsString:FILE_PICKER_PATH]) {
+    if ([self.path containsString:FILE_PICKER_PATH] || [self.path containsString:LEGACY_FILE_PICKER_PATH]) {
         NSFileManager *fm = [NSFileManager defaultManager];
         if ([fm fileExistsAtPath:self.path]) {
             return YES;

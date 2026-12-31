@@ -21,9 +21,9 @@ jobs:
       ipa_app_name: ${{ steps.extractIPA.outputs.ipa_app_name }}
       ipa_bundle_id: ${{ steps.extractIPA.outputs.ipa_bundle_id }}
       ipa_version: ${{ steps.extractIPA.outputs.ipa_version }}
-      tgextra_version: ${{ steps.extractTGExtra.outputs.tgextra_version }}
+      tgextrafe_version: ${{ steps.extractTGExtraFE.outputs.tgextrafe_version }}
     steps:
-      - name: Fetch TGExtra.bundle
+      - name: Fetch TGExtraFE.bundle
         uses: actions/checkout@v7
 
       - name: Fetch Theos
@@ -49,11 +49,11 @@ jobs:
           echo "THEOS=$GITHUB_WORKSPACE/theos" >> "$GITHUB_ENV"
           echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
 
-      - name: Build TGExtra from selected branch
+      - name: Build TGExtraFE from selected branch
         shell: bash
         run: |
           set -e
-          make clean package FINALPACKAGE=1 STRIP=0 TGEXTRA_SIDELOAD_PACKAGE=1
+          make clean package FINALPACKAGE=1 STRIP=0 TGEXTRAFE_SIDELOAD_PACKAGE=1
           cp packages/com.choco.tg_*_iphoneos-arm.deb .
 
       - name: Download decrypted IPA
@@ -76,13 +76,13 @@ jobs:
           echo "ipa_bundle_id=$IPA_BUNDLE_ID" >> "$GITHUB_OUTPUT"
           echo "ipa_version=$IPA_VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Extract TGExtra version
-        id: extractTGExtra
+      - name: Extract TGExtraFE version
+        id: extractTGExtraFE
         run: |
           FIRST=$(ls com.choco.tg_*_iphoneos-arm.deb | head -n1)
-          TGEXTRA_VERSION=$(echo "$FIRST" | sed -E 's/com\.choco\.tg_([0-9\.]+)_.+\.deb/\1/')
+          TGEXTRAFE_VERSION=$(echo "$FIRST" | sed -E 's/com\.choco\.tg_([0-9\.]+)_.+\.deb/\1/')
 
-          echo "tgextra_version=$TGEXTRA_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tgextrafe_version=$TGEXTRAFE_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Upload Dependencies
         uses: actions/upload-artifact@v7
@@ -90,18 +90,18 @@ jobs:
           name: dependencies
           path: |
             decrypted.ipa
-            TGExtra.bundle
+            TGExtraFE.bundle
             com.choco.tg_*_iphoneos-arm.deb
             scripts/install-build-tools.sh
 
   inject:
-    name: Inject TGExtra + Sideload & NSE Fix
+    name: Inject TGExtraFE + Sideload & NSE Fix
     needs: prepareDependencies
     runs-on: macos-15-intel
     env:
       IPA_BUNDLE_ID: ${{ needs.prepareDependencies.outputs.ipa_bundle_id }}
       IPA_VERSION: ${{ needs.prepareDependencies.outputs.ipa_version }}
-      TGEXTRA_VERSION: ${{ needs.prepareDependencies.outputs.tgextra_version }}
+      TGEXTRAFE_VERSION: ${{ needs.prepareDependencies.outputs.tgextrafe_version }}
     steps:
       - name: Download dependencies
         uses: actions/download-artifact@v8
@@ -120,22 +120,22 @@ jobs:
         run: |
            bash dependencies/scripts/install-build-tools.sh ldid
 
-      - name: Inject TGExtra + SideloadFix + NSEFix into IPA
+      - name: Inject TGExtraFE + SideloadFix + NSEFix into IPA
         run: |
           set -e
 
           DECRYPTED_IPA="dependencies/decrypted.ipa"
-          TGEXTRA_BUNDLE="dependencies/TGExtra.bundle"
-          TGEXTRA_DEB="dependencies/com.choco.tg_${TGEXTRA_VERSION}_iphoneos-arm.deb"
+          TGEXTRAFE_BUNDLE="dependencies/TGExtraFE.bundle"
+          TGEXTRAFE_DEB="dependencies/com.choco.tg_${TGEXTRAFE_VERSION}_iphoneos-arm.deb"
 
-          OUT_BASE="$IPA_BUNDLE_ID-$IPA_VERSION-TGExtra-$TGEXTRA_VERSION"
+          OUT_BASE="$IPA_BUNDLE_ID-$IPA_VERSION-TGExtraFE-$TGEXTRAFE_VERSION"
           OUT_IPA="$OUT_BASE.ipa"
           OUT_TIPA="$OUT_BASE.tipa"
           TMP_DIR="tmp-ipa"
-          DYLIB_NAME="libTGExtra.dylib"
+          DYLIB_NAME="libTGExtraFE.dylib"
 
           mkdir -p deb-extract artifacts
-          ar x "$TGEXTRA_DEB"
+          ar x "$TGEXTRAFE_DEB"
           tar -xf data.tar.* -C deb-extract
 
           find deb-extract -name "*.dylib"
@@ -147,10 +147,17 @@ jobs:
           EXECUTABLE_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$PLIST")
           BIN_PATH="$APP_PATH/$EXECUTABLE_NAME"
 
+          existing_loads=$(otool -L "$BIN_PATH")
+          if [[ -d "$APP_PATH/TGExtra.bundle" || -d "$APP_PATH/TGExtraFE.bundle" ]] ||
+             grep -Eq '/(lib)?TGExtra(FE)?\.dylib[[:space:]]' <<< "$existing_loads"; then
+            echo "Use an IPA without an existing copy of TGExtraFE."
+            exit 1
+          fi
+
           mkdir -p "$APP_PATH/Frameworks"
 
-          DYLIB_PATH="deb-extract/Library/MobileSubstrate/DynamicLibraries/TGExtra.dylib"
-          SIDELOAD_FIXES="deb-extract/Library/Application Support/TGExtra/Sideload"
+          DYLIB_PATH="deb-extract/Library/MobileSubstrate/DynamicLibraries/TGExtraFE.dylib"
+          SIDELOAD_FIXES="deb-extract/Library/Application Support/TGExtraFE/Sideload"
           cp "$DYLIB_PATH" "$APP_PATH/Frameworks/$DYLIB_NAME"
 
           cp "$SIDELOAD_FIXES/SideloadFix.dylib" "$APP_PATH/Frameworks/SideloadFix.dylib"
@@ -163,7 +170,7 @@ jobs:
           insert_dylib --all-yes @executable_path/Frameworks/NSEFix.dylib "$BIN_PATH"
           mv "$BIN_PATH"_patched "$BIN_PATH"
 
-          cp -R "$TGEXTRA_BUNDLE" "$APP_PATH/"
+          cp -R "$TGEXTRAFE_BUNDLE" "$APP_PATH/"
 
           ldid -S "$BIN_PATH"
 
@@ -190,7 +197,7 @@ jobs:
     env:
       IPA_BUNDLE_ID: ${{ needs.prepareDependencies.outputs.ipa_bundle_id }}
       IPA_VERSION: ${{ needs.prepareDependencies.outputs.ipa_version }}
-      TGEXTRA_VERSION: ${{ needs.prepareDependencies.outputs.tgextra_version }}
+      TGEXTRAFE_VERSION: ${{ needs.prepareDependencies.outputs.tgextrafe_version }}
     steps:
       - name: Download dependencies
         uses: actions/download-artifact@v8
@@ -227,7 +234,7 @@ jobs:
 
       - name: Patch injected IPA
         run: |
-          OUT_BASE="$IPA_BUNDLE_ID-$IPA_VERSION-TGExtra-$TGEXTRA_VERSION"
+          OUT_BASE="$IPA_BUNDLE_ID-$IPA_VERSION-TGExtraFE-$TGEXTRAFE_VERSION"
           INJECTED_IPA="artifacts/$OUT_BASE.ipa"
           INJECTED_TIPA="artifacts/$OUT_BASE.tipa"
 

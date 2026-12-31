@@ -2,8 +2,8 @@
 // to EnqueueMessage.self here would call the accessor we are supplying.
 private let nativeEnqueueMessageType = _typeByName("12TelegramCore14EnqueueMessageO")
 
-@_cdecl("TGExtraResolveEnqueueMessageMetadata")
-func TGExtraResolveEnqueueMessageMetadata() -> UnsafeRawPointer? {
+@_cdecl("TGExtraFEResolveEnqueueMessageMetadata")
+func TGExtraFEResolveEnqueueMessageMetadata() -> UnsafeRawPointer? {
     guard let type = nativeEnqueueMessageType else { return nil }
     return unsafeBitCast(type, to: UnsafeRawPointer.self)
 }

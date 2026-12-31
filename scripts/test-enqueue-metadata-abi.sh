@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-fixture="$(mktemp -d "${TMPDIR:-/tmp}/tgextra-enqueue-abi.XXXXXX")"
+fixture="$(mktemp -d "${TMPDIR:-/tmp}/tgextrafe-enqueue-abi.XXXXXX")"
 trap 'rm -rf "$fixture"' EXIT
 
 cat > "$fixture/TelegramCore.swift" <<'SWIFT'
@@ -24,7 +24,7 @@ fi
 cat > "$fixture/main.swift" <<'SWIFT'
 import TelegramCore
 
-precondition(TGExtraResolveEnqueueMessageMetadata() != nil)
+precondition(TGExtraFEResolveEnqueueMessageMetadata() != nil)
 let messages: [EnqueueMessage] = [.message(text: "hello"), .forward(id: 42)]
 precondition(messages.count == 2)
 precondition(Mirror(reflecting: messages[0]).children.first?.label == "message")

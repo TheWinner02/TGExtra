@@ -38,7 +38,7 @@ static BOOL skipPeer(NSData *data, NSUInteger *offset, NSUInteger depth) {
     }
 }
 
-BOOL TGExtraShouldBlockTypingPayload(NSData *payload, NSUserDefaults *defaults) {
+BOOL TGExtraFEShouldBlockTypingPayload(NSData *payload, NSUserDefaults *defaults) {
     NSUInteger offset = 0;
     int32_t function, flags, action;
     if (!readInt32(payload, &offset, &function) || function != kMessagesSetTypingAction ||

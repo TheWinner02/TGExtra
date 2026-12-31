@@ -3,26 +3,26 @@ import Darwin
 import SwiftSignalKit
 import tgapiC
 
-@_silgen_name("TGExtraFixtureSetNativeCopyProtection")
+@_silgen_name("TGExtraFEFixtureSetNativeCopyProtection")
 func fixtureSetNativeCopyProtection(_ active: Int32)
 
-@_silgen_name("TGExtraFixtureNetworkService")
+@_silgen_name("TGExtraFEFixtureNetworkService")
 func fixtureNetworkService() -> AnyObject
-@_silgen_name("TGExtraFixtureNetworkRequest")
+@_silgen_name("TGExtraFEFixtureNetworkRequest")
 func fixtureNetworkRequest(_ data: Data, _ reply: @escaping (Data) -> Void) -> AnyObject
-@_silgen_name("TGExtraFixtureAddNetworkRequest")
+@_silgen_name("TGExtraFEFixtureAddNetworkRequest")
 func fixtureAddNetworkRequest(_ service: AnyObject, _ request: AnyObject) -> Disposable
-@_silgen_name("TGExtraFixtureForwardedNetworkRequests")
+@_silgen_name("TGExtraFEFixtureForwardedNetworkRequests")
 func fixtureForwardedNetworkRequests() -> Int
-@_silgen_name("TGExtraFixtureLastNetworkPayload")
+@_silgen_name("TGExtraFEFixtureLastNetworkPayload")
 func fixtureLastNetworkPayload() -> Data
-@_silgen_name("TGExtraFixturePolicyVisits")
+@_silgen_name("TGExtraFEFixturePolicyVisits")
 func fixturePolicyVisits() -> UInt
-@_silgen_name("TGExtraFixtureBlockedDecisions")
+@_silgen_name("TGExtraFEFixtureBlockedDecisions")
 func fixtureBlockedDecisions() -> UInt
-@_silgen_name("TGExtraFixtureNativeCompletions")
+@_silgen_name("TGExtraFEFixtureNativeCompletions")
 func fixtureNativeCompletions() -> Int
-@_silgen_name("TGExtraFixtureAllowsLocalCompletion")
+@_silgen_name("TGExtraFEFixtureAllowsLocalCompletion")
 func fixtureAllowsLocalCompletion() -> Bool
 
 private final class IncompatibleRequest {
@@ -48,16 +48,16 @@ private func activeServiceWitnessImage(_ service: AnyObject) -> String {
     static func main() {
         UserDefaults.standard.removeObject(forKey: "disableForwardRestriction")
         defer { UserDefaults.standard.removeObject(forKey: "disableForwardRestriction") }
-        TGExtraInstallNetworkServiceHooks()
-        let status = UserDefaults.standard.string(forKey: "TGExtraNetworkCompatibilityStatus") ?? ""
+        TGExtraFEInstallNetworkServiceHooks()
+        let status = UserDefaults.standard.string(forKey: "TGExtraFENetworkCompatibilityStatus") ?? ""
         precondition(status.hasPrefix("Adattatore rete nativo attivo"), status)
         let expectedFake = Data("fake".utf8)
-        precondition(TGExtraNetworkPolicy.fakeResponse(Data([1])) == expectedFake,
+        precondition(TGExtraFENetworkPolicy.fakeResponse(Data([1])) == expectedFake,
             "The Objective-C policy fixture must independently produce the expected local response")
         let baselineVisits = fixturePolicyVisits()
         let baselineBlocks = fixtureBlockedDecisions()
         func diagnostics() -> String {
-            let state = UserDefaults.standard.string(forKey: "TGExtraNetworkCompatibilityStatus") ?? "none"
+            let state = UserDefaults.standard.string(forKey: "TGExtraFENetworkCompatibilityStatus") ?? "none"
             return "engine requests=\(fixtureForwardedNetworkRequests()); policy visits=\(fixturePolicyVisits() - baselineVisits); fake decisions=\(fixtureBlockedDecisions() - baselineBlocks); status=\(state)"
         }
         let service = fixtureNetworkService()
@@ -84,7 +84,7 @@ private func activeServiceWitnessImage(_ service: AnyObject) -> String {
             precondition(delivered.wait(timeout: .now() + 0.1) == .timedOut,
                 "Unknown response layouts must never receive a fabricated native Result")
             precondition(fixtureNativeCompletions() == 0)
-            precondition(UserDefaults.standard.string(forKey: "TGExtraNetworkCompatibilityStatus") ==
+            precondition(UserDefaults.standard.string(forKey: "TGExtraFENetworkCompatibilityStatus") ==
                 "Richiesta privacy bloccata: ABI risposta non compatibile", diagnostics())
         }
         precondition(fixtureForwardedNetworkRequests() == 1, "blocked requests must never reach the engine")

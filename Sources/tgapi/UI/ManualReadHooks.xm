@@ -1,7 +1,7 @@
 #import "../Headers.h"
 #import <objc/runtime.h>
 
-static BOOL TGExtraIsChatController(UIViewController *controller) {
+static BOOL TGExtraFEIsChatController(UIViewController *controller) {
     NSString *name = NSStringFromClass(controller.class);
     return [name hasSuffix:@"ChatControllerImpl"] || [name hasSuffix:@"ChatController"];
 }
@@ -9,14 +9,14 @@ static BOOL TGExtraIsChatController(UIViewController *controller) {
 %hook UIViewController
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    if (TGExtraIsChatController(self)) [TGExtraManualReadController updateForController:self];
+    if (TGExtraFEIsChatController(self)) [TGExtraFEManualReadController updateForController:self];
 }
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    if (TGExtraIsChatController(self)) [TGExtraManualReadController updateForController:self];
+    if (TGExtraFEIsChatController(self)) [TGExtraFEManualReadController updateForController:self];
 }
 - (void)viewWillDisappear:(BOOL)animated {
-    if (TGExtraIsChatController(self)) [TGExtraManualReadController hideForController:self];
+    if (TGExtraFEIsChatController(self)) [TGExtraFEManualReadController hideForController:self];
     %orig;
 }
 %end
@@ -25,19 +25,19 @@ static BOOL TGExtraIsChatController(UIViewController *controller) {
 // clear/set sequences and bypasses this hook while applying the final list.
 %hook UINavigationItem
 - (void)setRightBarButtonItem:(UIBarButtonItem *)item {
-    if ([TGExtraManualReadController queueRightItemsForNavigationItem:self proposedItems:item ? @[item] : @[]]) return;
+    if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:item ? @[item] : @[]]) return;
     %orig;
 }
 - (void)setRightBarButtonItem:(UIBarButtonItem *)item animated:(BOOL)animated {
-    if ([TGExtraManualReadController queueRightItemsForNavigationItem:self proposedItems:item ? @[item] : @[]]) return;
+    if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:item ? @[item] : @[]]) return;
     %orig;
 }
 - (void)setRightBarButtonItems:(NSArray<UIBarButtonItem *> *)items {
-    if ([TGExtraManualReadController queueRightItemsForNavigationItem:self proposedItems:items ?: @[]]) return;
+    if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:items ?: @[]]) return;
     %orig;
 }
 - (void)setRightBarButtonItems:(NSArray<UIBarButtonItem *> *)items animated:(BOOL)animated {
-    if ([TGExtraManualReadController queueRightItemsForNavigationItem:self proposedItems:items ?: @[]]) return;
+    if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:items ?: @[]]) return;
     %orig;
 }
 %end

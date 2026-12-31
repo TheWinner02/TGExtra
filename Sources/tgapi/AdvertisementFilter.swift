@@ -1,7 +1,7 @@
 import Foundation
 
-@objc(TGExtraAdFilter)
-class TGExtraAdFilter: NSObject {
+@objc(TGExtraFEAdFilter)
+class TGExtraFEAdFilter: NSObject {
     @objc(nodeIsAdvertisement:)
     static func nodeIsAdvertisement(_ node: Any) -> Bool {
         var budget = 400

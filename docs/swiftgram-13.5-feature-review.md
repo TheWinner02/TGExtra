@@ -83,7 +83,7 @@ L'occhio rifiuta esplicitamente i thread marcati `isMonoforumPost` e le chat cus
 
 Il salvataggio dei contenuti protetti usa un parser TL incorporato in `api_sources`, oltre ad alcuni hook ObjC legacy. Gli hook isCopyProtected/copyProtectionEnabled/noForwards non sono disponibili con quei selector/classi nella base esaminata. Il parser incorporato, invece, ha questi ID differenti:
 
-| Oggetto | ID parser TGExtra | ID nativo 13.5 |
+| Oggetto | ID parser TGExtraFE | ID nativo 13.5 |
 | --- | --- | --- |
 | channel | 0x7482147e | 0x7ad15240 |
 | message | 0xeabcdd4d | 0x7600b9d3 |
@@ -116,7 +116,7 @@ Nel [run 50845159375](https://github.com/TheWinner02/TGExtra/actions/runs/508451
 ## Riproduzione e limiti
 
 ```powershell
-python scripts/inspect-native-schema.py "C:/Users/u1645/Downloads/app.swiftgram.ios-13.5-eeveedecrypter.ipa" --output "$env:TEMP/tgextra-13.5-native-schema.json"
+python scripts/inspect-native-schema.py "C:/Users/u1645/Downloads/app.swiftgram.ios-13.5-eeveedecrypter.ipa" --output "$env:TEMP/tgextrafe-13.5-native-schema.json"
 ```
 
 Il nuovo script usa soltanto la libreria standard Python e il lettore Mach-O del repository. Non carica o esegue codice dell'IPA. Le correzioni restano locali su dev: nessun commit o push eseguito.

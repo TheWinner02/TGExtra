@@ -8,7 +8,7 @@
 "RECENT_RPC" = "RPC recientes";
 "RETAINED_STATUS" = "Cuenta abierta: %ld mensajes registrados; %ld identificadores completos leídos de los chats.";
 
-/* TGExtra features and shared interface */
+/* TGExtraFE features and shared interface */
 "ANTI_REVOKE_TITLE" = "Conservar mensajes eliminados";
 "ANTI_REVOKE_SUBTITLE" = "Mantener visibles los mensajes cuando su remitente los elimina.";
 "CLEAR_RETAINED_MESSAGES_TITLE" = "Borrar mensajes eliminados conservados";
@@ -34,7 +34,7 @@
 "RETAINED_ARCHIVE_SUBTITLE" = "Consultar los mensajes conservados de esta cuenta, agrupados por chat.";
 "RETAINED_ARCHIVE_EMPTY" = "No hay mensajes conservados registrados para esta cuenta.";
 "RETAINED_ARCHIVE_LOADING" = "Leyendo mensajes locales…";
-"RETAINED_ARCHIVE_ACCOUNT" = "Abre un chat de la cuenta que quieras consultar y vuelve a abrir TGExtra.";
+"RETAINED_ARCHIVE_ACCOUNT" = "Abre un chat de la cuenta que quieras consultar y vuelve a abrir TGExtraFE.";
 "RETAINED_ARCHIVE_UNKNOWN" = "Chats sin identificar";
 "RETAINED_ARCHIVE_CHAT" = "Chat";
 "RETAINED_ARCHIVE_TOPIC" = "Tema";
@@ -213,5 +213,5 @@
 "MENU_INTERFACE_SUBTITLE" = "Anuncios y visibilidad de las historias.";
 "MENU_TOOLS_TITLE" = "Aplicación y herramientas";
 "MENU_TOOLS_SUBTITLE" = "Confirmación de llamadas, selector de archivos, ubicación e idioma.";
-"MENU_ABOUT_SUBTITLE" = "Desarrolladores y notas sobre TGExtra.";
+"MENU_ABOUT_SUBTITLE" = "Desarrolladores y notas sobre TGExtraFE.";
 "MENU_ACTIVITY_HEADER" = "Estado y actividad";

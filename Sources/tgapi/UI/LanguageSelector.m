@@ -11,9 +11,9 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
 
-    NSString *filePath = jbroot(@"/Library/Application Support/TGExtra/TGExtra.bundle/langs.json");
+    NSString *filePath = jbroot(@"/Library/Application Support/TGExtraFE/TGExtraFE.bundle/langs.json");
     if (![[NSFileManager defaultManager] fileExistsAtPath:filePath]) {
-		filePath = [NSString stringWithFormat:@"%@/TGExtra.bundle/langs.json", [[NSBundle mainBundle] resourcePath]];
+		filePath = [NSString stringWithFormat:@"%@/TGExtraFE.bundle/langs.json", [[NSBundle mainBundle] resourcePath]];
     }
 
     NSError *jsonDecodeError = nil;
@@ -36,7 +36,7 @@
         self.languages = langs;
     }
 
-    self.title = [TGExtraLocalization localizedStringForKey:@"LANGUAGE_CHANGE"];
+    self.title = [TGExtraFELocalization localizedStringForKey:@"LANGUAGE_CHANGE"];
 	[self loadLanguages];
     [self setupTableView];
 }
@@ -61,11 +61,11 @@
     NSMutableArray *languages = [NSMutableArray array];
 
     for (NSDictionary *language in self.languages) {
-        NSString *localizationFilePath = [NSString stringWithFormat:@"%@/TGExtra.bundle/%@.lproj/Localizable.strings", jbroot(@"/Library/Application Support/TGExtra"), language[@"code"]];
+        NSString *localizationFilePath = [NSString stringWithFormat:@"%@/TGExtraFE.bundle/%@.lproj/Localizable.strings", jbroot(@"/Library/Application Support/TGExtraFE"), language[@"code"]];
         BOOL hasFile = [[NSFileManager defaultManager] fileExistsAtPath:localizationFilePath];
 
         if (!hasFile) {
-            localizationFilePath = [NSString stringWithFormat:@"%@/TGExtra.bundle/%@.lproj/Localizable.strings", [[NSBundle mainBundle] resourcePath], language[@"code"]];
+            localizationFilePath = [NSString stringWithFormat:@"%@/TGExtraFE.bundle/%@.lproj/Localizable.strings", [[NSBundle mainBundle] resourcePath], language[@"code"]];
             hasFile = (localizationFilePath != nil);
         }
 
@@ -112,7 +112,7 @@
         cell.alpha = 0.6;
         cell.userInteractionEnabled = NO;
     }
-    NSString *selectedLanguageCode = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraLanguage"];
+    NSString *selectedLanguageCode = [[NSUserDefaults standardUserDefaults] stringForKey:@"TGExtraFELanguage"];
 
     if ([selectedLanguageCode isEqualToString:languageData[@"code"]]) {
         cell.accessoryType = UITableViewCellAccessoryCheckmark;
@@ -127,8 +127,8 @@
     NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:languageData[@"path"]];
 
     if (!dict) {
-        [self showAlertWithTitle:[TGExtraLocalization localizedStringForKey:@"ERROR_TITLE"]
-                        message:[TGExtraLocalization localizedStringForKey:@"LANGUAGE_LOAD_ERROR"]];
+        [self showAlertWithTitle:[TGExtraFELocalization localizedStringForKey:@"ERROR_TITLE"]
+                        message:[TGExtraFELocalization localizedStringForKey:@"LANGUAGE_LOAD_ERROR"]];
         return;
     }
 
@@ -138,20 +138,20 @@
                                                               isActive:YES];
 
     if (localization) {
-        [TGExtraLocalization shared].localization = localization;
+        [TGExtraFELocalization shared].localization = localization;
 
-        [[NSUserDefaults standardUserDefaults] setObject:languageData[@"code"] forKey:@"TGExtraLanguage"];
+        [[NSUserDefaults standardUserDefaults] setObject:languageData[@"code"] forKey:@"TGExtraFELanguage"];
         [[NSUserDefaults standardUserDefaults] synchronize];
 
         [[NSNotificationCenter defaultCenter] postNotificationName:@"LanguageChangedNotification" object:nil];
-        self.title = [TGExtraLocalization localizedStringForKey:@"LANGUAGE_CHANGE"];
+        self.title = [TGExtraFELocalization localizedStringForKey:@"LANGUAGE_CHANGE"];
 
         [tableView deselectRowAtIndexPath:indexPath animated:YES];
 
         [tableView reloadData];
     } else {
-        [self showAlertWithTitle:[TGExtraLocalization localizedStringForKey:@"ERROR_TITLE"]
-                        message:[TGExtraLocalization localizedStringForKey:@"LANGUAGE_APPLY_ERROR"]];
+        [self showAlertWithTitle:[TGExtraFELocalization localizedStringForKey:@"ERROR_TITLE"]
+                        message:[TGExtraFELocalization localizedStringForKey:@"LANGUAGE_APPLY_ERROR"]];
     }
 }
 
@@ -160,7 +160,7 @@
                                                                    message:message
                                                             preferredStyle:UIAlertControllerStyleAlert];
 
-    UIAlertAction *okAction = [UIAlertAction actionWithTitle:[TGExtraLocalization localizedStringForKey:@"OK"]
+    UIAlertAction *okAction = [UIAlertAction actionWithTitle:[TGExtraFELocalization localizedStringForKey:@"OK"]
                                                        style:UIAlertActionStyleDefault
                                                      handler:nil];
 

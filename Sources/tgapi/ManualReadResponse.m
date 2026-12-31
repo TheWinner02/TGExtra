@@ -1,21 +1,21 @@
 #import "ManualReadResponse.h"
 #import <zlib.h>
 
-static const NSUInteger TGExtraReadResponseLimit = 65536;
+static const NSUInteger TGExtraFEReadResponseLimit = 65536;
 
-static uint32_t TGExtraReadWord(NSData *data, NSUInteger offset) {
+static uint32_t TGExtraFEReadWord(NSData *data, NSUInteger offset) {
     const uint8_t *p = (const uint8_t *)data.bytes + offset;
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
-@interface TGExtraManualReadResponse ()
+@interface TGExtraFEManualReadResponse ()
 @property (nonatomic, readwrite) BOOL accepted;
 @property (nonatomic, copy, readwrite) NSString *diagnostic;
 @end
 
-@implementation TGExtraManualReadResponse
+@implementation TGExtraFEManualReadResponse
 + (instancetype)result:(BOOL)accepted diagnostic:(NSString *)diagnostic {
-    TGExtraManualReadResponse *result = [self new];
+    TGExtraFEManualReadResponse *result = [self new];
     result.accepted = accepted;
     result.diagnostic = diagnostic;
     return result;
@@ -29,10 +29,10 @@ static uint32_t TGExtraReadWord(NSData *data, NSUInteger offset) {
 }
 
 + (instancetype)decode:(NSData *)data function:(uint32_t)function depth:(NSUInteger)depth {
-    if (depth > 3 || data.length < 4 || data.length > TGExtraReadResponseLimit || data.length % 4 != 0) {
+    if (depth > 3 || data.length < 4 || data.length > TGExtraFEReadResponseLimit || data.length % 4 != 0) {
         return [self result:NO diagnostic:[NSString stringWithFormat:@"invalid response size %lu/depth %lu", (unsigned long)data.length, (unsigned long)depth]];
     }
-    uint32_t constructor = TGExtraReadWord(data, 0);
+    uint32_t constructor = TGExtraFEReadWord(data, 0);
     NSString *shape = [NSString stringWithFormat:@"constructor %08x, bytes %lu", constructor, (unsigned long)data.length];
     if (constructor == 0x997275b5) return [self result:YES diagnostic:shape];
     if (constructor == 0xbc799737) return [self result:NO diagnostic:[shape stringByAppendingString:@", boolFalse"]];
@@ -40,11 +40,11 @@ static uint32_t TGExtraReadWord(NSData *data, NSUInteger offset) {
         // Match a native TL parser: require the full known object, not an exact
         // buffer size. Some transports include aligned trailing data/padding.
         BOOL valid = function == 0x0e306d3a && data.length >= 12 &&
-            TGExtraReadWord(data, 4) <= INT32_MAX && TGExtraReadWord(data, 8) <= INT32_MAX;
+            TGExtraFEReadWord(data, 4) <= INT32_MAX && TGExtraFEReadWord(data, 8) <= INT32_MAX;
         return [self result:valid diagnostic:[shape stringByAppendingString:valid ? @", affectedMessages" : @", invalid affectedMessages"]];
     }
     if (constructor == 0xf35c6d01 && data.length >= 16) { // rpc_result
-        TGExtraManualReadResponse *inner = [self decode:[data subdataWithRange:NSMakeRange(12, data.length - 12)] function:function depth:depth + 1];
+        TGExtraFEManualReadResponse *inner = [self decode:[data subdataWithRange:NSMakeRange(12, data.length - 12)] function:function depth:depth + 1];
         return [self result:inner.accepted diagnostic:[@"rpc_result > " stringByAppendingString:inner.diagnostic]];
     }
     if (constructor == 0x3072cfa1 && data.length >= 8) { // gzip_packed bytes
@@ -61,7 +61,7 @@ static uint32_t TGExtraReadWord(NSData *data, NSUInteger offset) {
         z_stream stream = {0};
         stream.next_in = (Bytef *)bytes + offset;
         stream.avail_in = (uInt)length;
-        NSMutableData *output = [NSMutableData dataWithLength:TGExtraReadResponseLimit];
+        NSMutableData *output = [NSMutableData dataWithLength:TGExtraFEReadResponseLimit];
         stream.next_out = (Bytef *)output.mutableBytes;
         stream.avail_out = (uInt)output.length;
         if (inflateInit2(&stream, 15 + 32) != Z_OK) return [self result:NO diagnostic:@"gzip init failed"];
@@ -71,11 +71,11 @@ static uint32_t TGExtraReadWord(NSData *data, NSUInteger offset) {
         inflateEnd(&stream);
         if (!complete || outputLength == 0) return [self result:NO diagnostic:@"invalid/oversized gzip response"];
         output.length = outputLength;
-        TGExtraManualReadResponse *inner = [self decode:output function:function depth:depth + 1];
+        TGExtraFEManualReadResponse *inner = [self decode:output function:function depth:depth + 1];
         return [self result:inner.accepted diagnostic:[@"gzip > " stringByAppendingString:inner.diagnostic]];
     }
     if (constructor == 0x2144ca19 && data.length >= 8) {
-        return [self result:NO diagnostic:[NSString stringWithFormat:@"rpc_error code %d", (int32_t)TGExtraReadWord(data, 4)]];
+        return [self result:NO diagnostic:[NSString stringWithFormat:@"rpc_error code %d", (int32_t)TGExtraFEReadWord(data, 4)]];
     }
     return [self result:NO diagnostic:[shape stringByAppendingString:@", unrecognized"]];
 }

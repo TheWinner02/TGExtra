@@ -4,21 +4,21 @@
 #import "../Logger/Logger.h"
 #import <objc/runtime.h>
 
-#define kMessageDeletedNotification @"TGExtraMessageDeletedRealtime"
-#define kAutomaticScheduleDidEnqueueNotification @"TGExtraAutomaticScheduleDidEnqueue"
+#define kMessageDeletedNotification @"TGExtraFEMessageDeletedRealtime"
+#define kAutomaticScheduleDidEnqueueNotification @"TGExtraFEAutomaticScheduleDidEnqueue"
 #define kDeletedMessageIconTag 8898
-static char TGExtraHiddenAdViewStateKey;
-static char TGExtraHiddenStoryViewStateKey;
-static NSHashTable<UIView *> *TGExtraStoryViews;
+static char TGExtraFEHiddenAdViewStateKey;
+static char TGExtraFEHiddenStoryViewStateKey;
+static NSHashTable<UIView *> *TGExtraFEStoryViews;
 
-static void TGExtraApplyStoryVisibility(UIView *view, NSString *className) {
+static void TGExtraFEApplyStoryVisibility(UIView *view, NSString *className) {
     if (!view || ![NSThread isMainThread]) return;
-    NSDictionary *state = objc_getAssociatedObject(view, &TGExtraHiddenStoryViewStateKey);
+    NSDictionary *state = objc_getAssociatedObject(view, &TGExtraFEHiddenStoryViewStateKey);
     if (!state && [className rangeOfString:@"Story"].location == NSNotFound) return;
     // An ASDisplayNode's backing UIView has a generic name; keep its owner's
     // classification when UIKit lays out that same view separately.
     if (state && [className containsString:@"ASDisplayView"]) className = state[@"class"];
-    BOOL matches = [TGExtraStoryFilter isStoryDecorationClass:className];
+    BOOL matches = [TGExtraFEStoryFilter isStoryDecorationClass:className];
     if (!matches && !state) return;
     BOOL inViewer = NO;
     for (UIView *ancestor = view.superview; ancestor; ancestor = ancestor.superview) {
@@ -31,10 +31,10 @@ static void TGExtraApplyStoryVisibility(UIView *view, NSString *className) {
     BOOL shouldHide = matches && !inViewer &&
         [[NSUserDefaults standardUserDefaults] boolForKey:kHideStories];
     if (shouldHide) {
-        if (!TGExtraStoryViews) TGExtraStoryViews = [NSHashTable weakObjectsHashTable];
-        [TGExtraStoryViews addObject:view];
+        if (!TGExtraFEStoryViews) TGExtraFEStoryViews = [NSHashTable weakObjectsHashTable];
+        [TGExtraFEStoryViews addObject:view];
         if (!state) {
-            objc_setAssociatedObject(view, &TGExtraHiddenStoryViewStateKey,
+            objc_setAssociatedObject(view, &TGExtraFEHiddenStoryViewStateKey,
                 @{@"hidden": @(view.hidden), @"alpha": @(view.alpha),
                   @"accessibility": @(view.accessibilityElementsHidden),
                   @"interaction": @(view.userInteractionEnabled), @"class": className},
@@ -49,19 +49,19 @@ static void TGExtraApplyStoryVisibility(UIView *view, NSString *className) {
         view.alpha = [state[@"alpha"] doubleValue];
         view.accessibilityElementsHidden = [state[@"accessibility"] boolValue];
         view.userInteractionEnabled = [state[@"interaction"] boolValue];
-        objc_setAssociatedObject(view, &TGExtraHiddenStoryViewStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(view, &TGExtraFEHiddenStoryViewStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
 
-void TGExtraRefreshStoryVisibility(void) {
+void TGExtraFERefreshStoryVisibility(void) {
     if (![NSThread isMainThread]) {
-        dispatch_async(dispatch_get_main_queue(), ^{ TGExtraRefreshStoryVisibility(); });
+        dispatch_async(dispatch_get_main_queue(), ^{ TGExtraFERefreshStoryVisibility(); });
         return;
     }
     // Include detached views so turning the option off also restores cached cells.
-    for (UIView *view in TGExtraStoryViews.allObjects) {
-        NSDictionary *state = objc_getAssociatedObject(view, &TGExtraHiddenStoryViewStateKey);
-        TGExtraApplyStoryVisibility(view, state[@"class"] ?: NSStringFromClass(view.class));
+    for (UIView *view in TGExtraFEStoryViews.allObjects) {
+        NSDictionary *state = objc_getAssociatedObject(view, &TGExtraFEHiddenStoryViewStateKey);
+        TGExtraFEApplyStoryVisibility(view, state[@"class"] ?: NSStringFromClass(view.class));
     }
     NSMutableArray<UIView *> *pending = [NSMutableArray array];
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -73,7 +73,7 @@ void TGExtraRefreshStoryVisibility(void) {
     if (keyWindow && ![pending containsObject:keyWindow]) [pending addObject:keyWindow];
     for (NSUInteger index = 0; index < pending.count; index++) {
         UIView *view = pending[index];
-        TGExtraApplyStoryVisibility(view, NSStringFromClass(view.class));
+        TGExtraFEApplyStoryVisibility(view, NSStringFromClass(view.class));
         [pending addObjectsFromArray:view.subviews];
     }
 }
@@ -81,11 +81,11 @@ void TGExtraRefreshStoryVisibility(void) {
 %hook UIView
 - (void)layoutSubviews {
     %orig;
-    TGExtraApplyStoryVisibility(self, NSStringFromClass(self.class));
+    TGExtraFEApplyStoryVisibility(self, NSStringFromClass(self.class));
 }
 - (void)didMoveToWindow {
     %orig;
-    TGExtraApplyStoryVisibility(self, NSStringFromClass(self.class));
+    TGExtraFEApplyStoryVisibility(self, NSStringFromClass(self.class));
 }
 %end
 
@@ -156,23 +156,23 @@ static __weak TGLocalization *TGLocalizationShared = nil;
 
 %end
 
-static void TGExtraShowMenu(UIWindow *window) {
+static void TGExtraFEShowMenu(UIWindow *window) {
     UIViewController *presenter = window.rootViewController;
     for (UIViewController *controller = presenter; controller; controller = controller.presentedViewController) {
         if ([controller isKindOfClass:UINavigationController.class] &&
-            [((UINavigationController *)controller).viewControllers.firstObject isKindOfClass:TGExtra.class]) return;
+            [((UINavigationController *)controller).viewControllers.firstObject isKindOfClass:TGExtraFE.class]) return;
         presenter = controller;
     }
     if (!presenter.viewIfLoaded.window || presenter.isBeingDismissed ||
         [presenter isKindOfClass:UIAlertController.class]) return;
 
-    TGExtra *ui = [TGExtra new];
+    TGExtraFE *ui = [TGExtraFE new];
     UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:ui];
-    [TGExtraDeletedMessageCleaner bindUI:ui presenter:presenter];
+    [TGExtraFEDeletedMessageCleaner bindUI:ui presenter:presenter];
     [presenter presentViewController:navigation animated:YES completion:nil];
 }
 
-static BOOL TGExtraIsChatsLabel(NSString *label) {
+static BOOL TGExtraFEIsChatsLabel(NSString *label) {
     if (label.length == 0) return NO;
     NSString *localized = [TGLocalizationShared get:@"DialogList.TabTitle"];
     if (localized.length > 0 && ![localized isEqualToString:@"DialogList.TabTitle"] &&
@@ -182,11 +182,11 @@ static BOOL TGExtraIsChatsLabel(NSString *label) {
     return [label isEqualToString:@"Chats"] || [label isEqualToString:@"Chat"];
 }
 
-@interface TGExtraChatsTapGesture : UITapGestureRecognizer <UIGestureRecognizerDelegate>
+@interface TGExtraFEChatsTapGesture : UITapGestureRecognizer <UIGestureRecognizerDelegate>
 @property (nonatomic) BOOL usesAccessibilityFrames;
 @end
 
-@implementation TGExtraChatsTapGesture
+@implementation TGExtraFEChatsTapGesture
 - (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)other { return NO; }
 - (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)other { return NO; }
 
@@ -201,7 +201,7 @@ static BOOL TGExtraIsChatsLabel(NSString *label) {
     for (id item in self.view.accessibilityElements) {
         if ([item isKindOfClass:UIAccessibilityElement.class]) {
             UIAccessibilityElement *element = item;
-            if (TGExtraIsChatsLabel(element.accessibilityLabel) &&
+            if (TGExtraFEIsChatsLabel(element.accessibilityLabel) &&
                 CGRectContainsPoint(element.accessibilityFrameInContainerSpace, point)) return YES;
         }
     }
@@ -211,16 +211,16 @@ static BOOL TGExtraIsChatsLabel(NSString *label) {
 - (void)openMenu {
     if (self.state != UIGestureRecognizerStateRecognized || !self.view.window) return;
     UIWindow *window = self.view.window;
-    dispatch_async(dispatch_get_main_queue(), ^{ TGExtraShowMenu(window); });
+    dispatch_async(dispatch_get_main_queue(), ^{ TGExtraFEShowMenu(window); });
 }
 @end
 
-static void TGExtraInstallChatsTap(UIView *view, BOOL usesAccessibilityFrames) {
+static void TGExtraFEInstallChatsTap(UIView *view, BOOL usesAccessibilityFrames) {
     if (!view) return;
     for (UIGestureRecognizer *existing in view.gestureRecognizers) {
-        if ([existing isKindOfClass:TGExtraChatsTapGesture.class]) return;
+        if ([existing isKindOfClass:TGExtraFEChatsTapGesture.class]) return;
     }
-    TGExtraChatsTapGesture *gesture = [TGExtraChatsTapGesture new];
+    TGExtraFEChatsTapGesture *gesture = [TGExtraFEChatsTapGesture new];
     gesture.usesAccessibilityFrames = usesAccessibilityFrames;
     gesture.delegate = gesture;
     gesture.numberOfTapsRequired = 5;
@@ -231,36 +231,36 @@ static void TGExtraInstallChatsTap(UIView *view, BOOL usesAccessibilityFrames) {
     [view addGestureRecognizer:gesture];
 }
 
-static NSHashTable<ASDisplayNode *> *TGExtraActiveMessageNodes = nil;
+static NSHashTable<ASDisplayNode *> *TGExtraFEActiveMessageNodes = nil;
 
-static void TGExtraEnsureActiveMessageNodes(void) {
+static void TGExtraFEEnsureActiveMessageNodes(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        TGExtraActiveMessageNodes = [NSHashTable weakObjectsHashTable];
+        TGExtraFEActiveMessageNodes = [NSHashTable weakObjectsHashTable];
     });
 }
 
-static ASDisplayNode *TGExtraFindNodeByClassNamePrefix(ASDisplayNode *node, NSString *prefix) {
+static ASDisplayNode *TGExtraFEFindNodeByClassNamePrefix(ASDisplayNode *node, NSString *prefix) {
     if (!node) return nil;
     if ([NSStringFromClass([node class]) containsString:prefix]) return node;
 
     for (ASDisplayNode *child in node.subnodes) {
-        ASDisplayNode *result = TGExtraFindNodeByClassNamePrefix(child, prefix);
+        ASDisplayNode *result = TGExtraFEFindNodeByClassNamePrefix(child, prefix);
         if (result) return result;
     }
     return nil;
 }
 
-static UIView *TGExtraFindFirstResponder(UIView *view) {
+static UIView *TGExtraFEFindFirstResponder(UIView *view) {
     if (view.isFirstResponder) return view;
     for (UIView *subview in view.subviews) {
-        UIView *result = TGExtraFindFirstResponder(subview);
+        UIView *result = TGExtraFEFindFirstResponder(subview);
         if (result) return result;
     }
     return nil;
 }
 
-static BOOL TGExtraIsMediaComposerController(UIViewController *controller) {
+static BOOL TGExtraFEIsMediaComposerController(UIViewController *controller) {
     if (!controller) return NO;
     NSString *className = NSStringFromClass([controller class]);
     NSArray<NSString *> *markers = @[
@@ -275,18 +275,18 @@ static BOOL TGExtraIsMediaComposerController(UIViewController *controller) {
     }
 
     if ([controller isKindOfClass:[UINavigationController class]]) {
-        return TGExtraIsMediaComposerController(
+        return TGExtraFEIsMediaComposerController(
             ((UINavigationController *)controller).topViewController
         );
     }
     return NO;
 }
 
-static void TGExtraFinishAutomaticScheduleUI(void) {
+static void TGExtraFEFinishAutomaticScheduleUI(void) {
     UIWindow *window = UIApplication.sharedApplication.keyWindow;
     if (!window) return;
 
-    UIView *responder = TGExtraFindFirstResponder(window);
+    UIView *responder = TGExtraFEFindFirstResponder(window);
     if ([responder isKindOfClass:[UITextView class]]) {
         UITextView *textView = (UITextView *)responder;
         UITextPosition *start = textView.beginningOfDocument;
@@ -310,7 +310,7 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
     UIViewController *mediaController = nil;
     while (controller.presentedViewController) {
         controller = controller.presentedViewController;
-        if (TGExtraIsMediaComposerController(controller)) {
+        if (TGExtraFEIsMediaComposerController(controller)) {
             mediaController = controller;
         }
     }
@@ -319,18 +319,18 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
     }
 }
 
-@interface TGExtraAntiRevokeUpdater : NSObject
+@interface TGExtraFEAntiRevokeUpdater : NSObject
 + (instancetype)shared;
 @end
 
-@implementation TGExtraAntiRevokeUpdater
+@implementation TGExtraFEAntiRevokeUpdater
 
 + (instancetype)shared {
-    static TGExtraAntiRevokeUpdater *instance = nil;
+    static TGExtraFEAntiRevokeUpdater *instance = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        instance = [TGExtraAntiRevokeUpdater new];
-        TGExtraEnsureActiveMessageNodes();
+        instance = [TGExtraFEAntiRevokeUpdater new];
+        TGExtraFEEnsureActiveMessageNodes();
         [[NSNotificationCenter defaultCenter] addObserver:instance
                                                  selector:@selector(handleDeleted:)
                                                      name:kMessageDeletedNotification
@@ -345,8 +345,8 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
     [TLParser rememberDeletedMessageIds:deletedIds];
 
     NSHashTable<ASDisplayNode *> *nodes = nil;
-    @synchronized (TGExtraActiveMessageNodes) {
-        nodes = [TGExtraActiveMessageNodes copy];
+    @synchronized (TGExtraFEActiveMessageNodes) {
+        nodes = [TGExtraFEActiveMessageNodes copy];
     }
 
     for (ASDisplayNode *node in nodes) {
@@ -364,7 +364,7 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
 - (void)handleThreeFingerLongPress:(UILongPressGestureRecognizer *)gesture {
     if (gesture.state != UIGestureRecognizerStateBegan) return;
     UIView *view = gesture.view;
-    TGExtraShowMenu([view isKindOfClass:UIWindow.class] ? (UIWindow *)view : view.window);
+    TGExtraFEShowMenu([view isKindOfClass:UIWindow.class] ? (UIWindow *)view : view.window);
 }
 @end
 
@@ -374,7 +374,7 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
     %orig;
     NSString *name = NSStringFromClass(self.class);
     if ([name hasSuffix:@"ChatMessageInteractiveMediaNode"]) {
-        [TGExtraSpoilerController updateNode:self];
+        [TGExtraFESpoilerController updateNode:self];
     }
 }
 
@@ -383,7 +383,7 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
 
     NSString *className = NSStringFromClass([self class]);
     if ([className hasSuffix:@"ChatMessageInteractiveMediaNode"]) {
-        [TGExtraSpoilerController updateNode:self];
+        [TGExtraFESpoilerController updateNode:self];
     }
     BOOL isMessageNode = [className containsString:@"ChatMessage"] &&
         [className containsString:@"ItemNode"];
@@ -393,16 +393,16 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
             hideAdvertisement = [className containsString:@"ChatSponsoredMessage"] ||
                 [className containsString:@"ChatChannelAdItemNode"] ||
                 [className containsString:@"ChatAdPanelNode"] ||
-                (isMessageNode && [TGExtraAdFilter nodeIsAdvertisement:self]);
+                (isMessageNode && [TGExtraFEAdFilter nodeIsAdvertisement:self]);
         } @catch (NSException *exception) {
-            customLog2(@"TGExtra ad UI hook exception: %@", exception);
+            customLog2(@"TGExtraFE ad UI hook exception: %@", exception);
         }
     }
 
-    NSDictionary *adState = objc_getAssociatedObject(self.view, &TGExtraHiddenAdViewStateKey);
+    NSDictionary *adState = objc_getAssociatedObject(self.view, &TGExtraFEHiddenAdViewStateKey);
     if (hideAdvertisement) {
         if (!adState) {
-            objc_setAssociatedObject(self.view, &TGExtraHiddenAdViewStateKey,
+            objc_setAssociatedObject(self.view, &TGExtraFEHiddenAdViewStateKey,
                 @{@"hidden": @(self.view.hidden), @"alpha": @(self.view.alpha),
                   @"accessibility": @(self.view.accessibilityElementsHidden)},
                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -411,27 +411,27 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
         self.view.alpha = 0.0;
         self.view.accessibilityElementsHidden = YES;
         [[NSUserDefaults standardUserDefaults] setObject:@"Inserzione riconosciuta e nascosta nella chat"
-            forKey:@"TGExtraAdsStatus"];
+            forKey:@"TGExtraFEAdsStatus"];
         return;
     } else if (adState) {
         // Restore only state changed by us when the cell is reused or the switch is off.
         self.view.hidden = [adState[@"hidden"] boolValue];
         self.view.alpha = [adState[@"alpha"] doubleValue];
         self.view.accessibilityElementsHidden = [adState[@"accessibility"] boolValue];
-        objc_setAssociatedObject(self.view, &TGExtraHiddenAdViewStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(self.view, &TGExtraFEHiddenAdViewStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
-    TGExtraApplyStoryVisibility(self.view, className);
+    TGExtraFEApplyStoryVisibility(self.view, className);
 
     if (![className containsString:@"ChatMessage"] ||
         ![className containsString:@"ItemNode"]) {
         return;
     }
 
-    TGExtraEnsureActiveMessageNodes();
-    BOOL isDeleted = [TGExtraDeletedMessageCleaner registerNode:self];
-    @synchronized (TGExtraActiveMessageNodes) {
-        [TGExtraActiveMessageNodes addObject:self];
+    TGExtraFEEnsureActiveMessageNodes();
+    BOOL isDeleted = [TGExtraFEDeletedMessageCleaner registerNode:self];
+    @synchronized (TGExtraFEActiveMessageNodes) {
+        [TGExtraFEActiveMessageNodes addObject:self];
     }
 
     UIImageView *icon = (UIImageView *)[self.view viewWithTag:kDeletedMessageIconTag];
@@ -450,7 +450,7 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
         [self.view addSubview:icon];
     }
 
-    ASDisplayNode *statusNode = TGExtraFindNodeByClassNamePrefix(self, @"ChatMessageDateAndStatusNode");
+    ASDisplayNode *statusNode = TGExtraFEFindNodeByClassNamePrefix(self, @"ChatMessageDateAndStatusNode");
     if (statusNode.view) {
         CGRect statusFrame = [self.view convertRect:statusNode.view.bounds fromView:statusNode.view];
         icon.frame = CGRectMake(statusFrame.origin.x - 18.0,
@@ -502,16 +502,16 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
             }
 
             if (controller) {
-                NSString *title = [TGExtraLocalization localizedStringForKey:
+                NSString *title = [TGExtraFELocalization localizedStringForKey:
                     isVideo ? @"CONFIRM_VIDEO_CALL" : @"CONFIRM_AUDIO_CALL"];
                 UIAlertController *alert = [UIAlertController
                     alertControllerWithTitle:title
                                      message:nil
                               preferredStyle:UIAlertControllerStyleAlert];
-                [alert addAction:[UIAlertAction actionWithTitle:[TGExtraLocalization localizedStringForKey:@"CANCEL"]
+                [alert addAction:[UIAlertAction actionWithTitle:[TGExtraFELocalization localizedStringForKey:@"CANCEL"]
                                                           style:UIAlertActionStyleCancel
                                                         handler:nil]];
-                [alert addAction:[UIAlertAction actionWithTitle:[TGExtraLocalization localizedStringForKey:@"CALL_ACTION"]
+                [alert addAction:[UIAlertAction actionWithTitle:[TGExtraFELocalization localizedStringForKey:@"CALL_ACTION"]
                                                           style:UIAlertActionStyleDefault
                                                         handler:^(__unused UIAlertAction *action) {
                     %orig(controlEvents, event);
@@ -531,47 +531,47 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
 - (void)didEnterHierarchy {
     %orig;
     for (ASDisplayNode *child in ((ASDisplayNode *)self).subnodes) {
-        if (TGExtraIsChatsLabel(child.accessibilityLabel)) TGExtraInstallChatsTap(child.view, NO);
+        if (TGExtraFEIsChatsLabel(child.accessibilityLabel)) TGExtraFEInstallChatsTap(child.view, NO);
     }
 }
 
 %end
 
-%group TGExtraComponentTabBar
-%hook TGExtraTabBarComponentView
+%group TGExtraFEComponentTabBar
+%hook TGExtraFETabBarComponentView
 - (void)didMoveToWindow {
     %orig;
     UIView *view = (UIView *)self;
-    if (view.window) TGExtraInstallChatsTap(view, YES);
+    if (view.window) TGExtraFEInstallChatsTap(view, YES);
 }
 %end
 %end
 
-static char TGExtraSettingsMenuButtonKey;
+static char TGExtraFESettingsMenuButtonKey;
 
-@interface TGExtraSettingsMenuButton : UIBarButtonItem
+@interface TGExtraFESettingsMenuButton : UIBarButtonItem
 @property (nonatomic, weak) UIViewController *settingsController;
 - (instancetype)initWithSettingsController:(UIViewController *)controller;
 @end
 
-@implementation TGExtraSettingsMenuButton
+@implementation TGExtraFESettingsMenuButton
 - (instancetype)initWithSettingsController:(UIViewController *)controller {
-    self = [super initWithTitle:@"TGExtra" style:UIBarButtonItemStylePlain target:nil action:NULL];
+    self = [super initWithTitle:@"TGExtraFE" style:UIBarButtonItemStylePlain target:nil action:NULL];
     if (self) {
         self.settingsController = controller;
         self.target = self;
-        self.action = @selector(openTGExtra);
-        self.accessibilityIdentifier = @"TGExtra.SettingsMenu";
+        self.action = @selector(openTGExtraFE);
+        self.accessibilityIdentifier = @"TGExtraFE.SettingsMenu";
     }
     return self;
 }
 
-- (void)openTGExtra {
-    TGExtraShowMenu(self.settingsController.viewIfLoaded.window);
+- (void)openTGExtraFE {
+    TGExtraFEShowMenu(self.settingsController.viewIfLoaded.window);
 }
 @end
 
-static void TGExtraInstallSettingsMenuButton(UIViewController *controller) {
+static void TGExtraFEInstallSettingsMenuButton(UIViewController *controller) {
     if (!controller.viewIfLoaded.window) return;
 
     UINavigationItem *navigationItem = controller.navigationItem;
@@ -580,44 +580,44 @@ static void TGExtraInstallSettingsMenuButton(UIViewController *controller) {
         if (item.style == UIBarButtonItemStyleDone || [item.title isEqualToString:@"___done"]) return;
     }
 
-    UIBarButtonItem *button = objc_getAssociatedObject(controller, &TGExtraSettingsMenuButtonKey);
+    UIBarButtonItem *button = objc_getAssociatedObject(controller, &TGExtraFESettingsMenuButtonKey);
     if (!button) {
-        button = [[TGExtraSettingsMenuButton alloc] initWithSettingsController:controller];
-        objc_setAssociatedObject(controller, &TGExtraSettingsMenuButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        button = [[TGExtraFESettingsMenuButton alloc] initWithSettingsController:controller];
+        objc_setAssociatedObject(controller, &TGExtraFESettingsMenuButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (![items containsObject:button]) {
         [navigationItem setRightBarButtonItems:[items arrayByAddingObject:button] animated:NO];
     }
 }
 
-%group TGExtraSwiftgramSettings
-%hook TGExtraSwiftgramSettingsScreen
+%group TGExtraFESwiftgramSettings
+%hook TGExtraFESwiftgramSettingsScreen
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    TGExtraInstallSettingsMenuButton((UIViewController *)self);
+    TGExtraFEInstallSettingsMenuButton((UIViewController *)self);
 }
 - (void)viewDidLayoutSubviews {
     %orig;
-    if (objc_getAssociatedObject(self, &TGExtraSettingsMenuButtonKey)) {
-        TGExtraInstallSettingsMenuButton((UIViewController *)self);
+    if (objc_getAssociatedObject(self, &TGExtraFESettingsMenuButtonKey)) {
+        TGExtraFEInstallSettingsMenuButton((UIViewController *)self);
     }
 }
 %end
 %end
 
-%group TGExtraLegacySettings
-%hook TGExtraPeerInfoScreen
+%group TGExtraFELegacySettings
+%hook TGExtraFEPeerInfoScreen
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     UIViewController *controller = (UIViewController *)self;
-    if ([TGExtraSettingsMenuContext isLegacySettingsController:controller]) {
-        TGExtraInstallSettingsMenuButton(controller);
+    if ([TGExtraFESettingsMenuContext isLegacySettingsController:controller]) {
+        TGExtraFEInstallSettingsMenuButton(controller);
     }
 }
 - (void)viewDidLayoutSubviews {
     %orig;
-    if (objc_getAssociatedObject(self, &TGExtraSettingsMenuButtonKey)) {
-        TGExtraInstallSettingsMenuButton((UIViewController *)self);
+    if (objc_getAssociatedObject(self, &TGExtraFESettingsMenuButtonKey)) {
+        TGExtraFEInstallSettingsMenuButton((UIViewController *)self);
     }
 }
 %end
@@ -626,13 +626,13 @@ static void TGExtraInstallSettingsMenuButton(UIViewController *controller) {
 __attribute__((constructor))
 static void hook() {
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-		[TGExtraAntiRevokeUpdater shared];
+		[TGExtraFEAntiRevokeUpdater shared];
 		[[NSNotificationCenter defaultCenter]
 		    addObserverForName:kAutomaticScheduleDidEnqueueNotification
 		                object:nil
 		                 queue:[NSOperationQueue mainQueue]
 		            usingBlock:^(__unused NSNotification *notification) {
-		                TGExtraFinishAutomaticScheduleUI();
+		                TGExtraFEFinishAutomaticScheduleUI();
 		            }];
 	 	%init(
 		    TabBarNode = objc_getClass("TabBarUI.TabBarNode"),
@@ -645,15 +645,15 @@ static void hook() {
 		);
         Class componentTabBar = objc_getClass("_TtCC15TabBarComponent15TabBarComponent4View");
         if (componentTabBar) {
-            %init(TGExtraComponentTabBar, TGExtraTabBarComponentView = componentTabBar);
+            %init(TGExtraFEComponentTabBar, TGExtraFETabBarComponentView = componentTabBar);
         }
         Class settingsScreen = objc_getClass("_TtC13ProfileScreen14SettingsScreen");
         if (settingsScreen) {
-            %init(TGExtraSwiftgramSettings, TGExtraSwiftgramSettingsScreen = settingsScreen);
+            %init(TGExtraFESwiftgramSettings, TGExtraFESwiftgramSettingsScreen = settingsScreen);
         }
         Class legacySettingsScreen = objc_getClass("_TtC14PeerInfoScreen18PeerInfoScreenImpl");
         if (legacySettingsScreen) {
-            %init(TGExtraLegacySettings, TGExtraPeerInfoScreen = legacySettingsScreen);
+            %init(TGExtraFELegacySettings, TGExtraFEPeerInfoScreen = legacySettingsScreen);
         }
 
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{

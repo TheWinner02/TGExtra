@@ -7,7 +7,7 @@
 
 static int installedProtectionHooks;
 
-int TGExtraUsesNativeCopyProtection(void) {
+int TGExtraFEUsesNativeCopyProtection(void) {
     return __atomic_load_n(&installedProtectionHooks, __ATOMIC_ACQUIRE) == 3;
 }
 
@@ -28,41 +28,41 @@ static void *originalMessage;
 static void *originalPeer;
 static void *originalEnginePeer;
 
-static BOOL TGExtraAllowProtectedContent(void) {
+static BOOL TGExtraFEAllowProtectedContent(void) {
     return [[NSUserDefaults standardUserDefaults] boolForKey:@"disableForwardRestriction"];
 }
 
-static bool __attribute__((swiftcall)) TGExtraMessageProtection(
+static bool __attribute__((swiftcall)) TGExtraFEMessageProtection(
     void * __attribute__((swift_context)) message) {
-    if (TGExtraAllowProtectedContent()) return false;
+    if (TGExtraFEAllowProtectedContent()) return false;
     return ((MessageProtection)originalMessage)(message);
 }
 
-static bool __attribute__((swiftcall)) TGExtraPeerProtection(
+static bool __attribute__((swiftcall)) TGExtraFEPeerProtection(
     const void *metadata, const void *witnesses,
     void * __attribute__((swift_context)) peer) {
-    if (TGExtraAllowProtectedContent()) return false;
+    if (TGExtraFEAllowProtectedContent()) return false;
     return ((PeerProtection)originalPeer)(metadata, witnesses, peer);
 }
 
-static bool __attribute__((swiftcall)) TGExtraEnginePeerProtection(uintptr_t peer) {
-    if (TGExtraAllowProtectedContent()) return false;
+static bool __attribute__((swiftcall)) TGExtraFEEnginePeerProtection(uintptr_t peer) {
+    if (TGExtraFEAllowProtectedContent()) return false;
     return ((EnginePeerProtection)originalEnginePeer)(peer);
 }
 
-static int TGExtraInstallProtection(const char *symbol, void *replacement, void **original) {
+static int TGExtraFEInstallProtection(const char *symbol, void *replacement, void **original) {
     // Publish the original before exposing the replacement to another thread.
     void *native = dlsym(RTLD_DEFAULT, symbol);
     if (!native) return 0;
     *original = native;
-    int rebound = TGExtraRebindSymbol(symbol, replacement, original);
+    int rebound = TGExtraFERebindSymbol(symbol, replacement, original);
     if (rebound > 0) return 1;
-    return TGExtraDynamicInterpose(native, replacement) > 0 ? 1 : 0;
+    return TGExtraFEDynamicInterpose(native, replacement) > 0 ? 1 : 0;
 }
 
 #endif // !__has_feature(ptrauth_calls)
 
-int TGExtraInstallNativeCopyProtectionHooks(void) {
+int TGExtraFEInstallNativeCopyProtectionHooks(void) {
 #if __has_feature(ptrauth_calls)
     // Cross-language authenticated function pointers require a separate ABI
     // adapter. Keep the existing legacy hooks on those processes.
@@ -71,12 +71,12 @@ int TGExtraInstallNativeCopyProtectionHooks(void) {
     static dispatch_once_t once;
     static int installed;
     dispatch_once(&once, ^{
-        installed += TGExtraInstallProtection(
+        installed += TGExtraFEInstallProtection(
             "$s7Postbox7MessageC12TelegramCoreE15isCopyProtectedSbyF",
-            (void *)TGExtraMessageProtection, &originalMessage);
-        installed += TGExtraInstallProtection(
+            (void *)TGExtraFEMessageProtection, &originalMessage);
+        installed += TGExtraFEInstallProtection(
             "$s7Postbox4PeerP12TelegramCoreE23isCopyProtectionEnabledSbvg",
-            (void *)TGExtraPeerProtection, &originalPeer);
+            (void *)TGExtraFEPeerProtection, &originalPeer);
         const uint8_t *metadata = dlsym(RTLD_DEFAULT, "$s12TelegramCore10EnginePeerON");
         if (metadata) {
             uintptr_t kind = 0, size = 0, stride = 0;
@@ -87,14 +87,14 @@ int TGExtraInstallNativeCopyProtectionHooks(void) {
                 memcpy(&size, witnesses + 64, sizeof(size));
                 memcpy(&stride, witnesses + 72, sizeof(stride));
                 if (size == sizeof(uintptr_t) && stride == sizeof(uintptr_t)) {
-                    installed += TGExtraInstallProtection(
+                    installed += TGExtraFEInstallProtection(
                         "$s12TelegramCore10EnginePeerO23isCopyProtectionEnabledSbvg",
-                        (void *)TGExtraEnginePeerProtection, &originalEnginePeer);
+                        (void *)TGExtraFEEnginePeerProtection, &originalEnginePeer);
                 }
             }
         }
         __atomic_store_n(&installedProtectionHooks, installed, __ATOMIC_RELEASE);
-        [[NSUserDefaults standardUserDefaults] setInteger:installed forKey:@"TGExtraNativeCopyProtectionHooks"];
+        [[NSUserDefaults standardUserDefaults] setInteger:installed forKey:@"TGExtraFENativeCopyProtectionHooks"];
     });
     return installed;
 #endif

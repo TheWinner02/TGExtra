@@ -31,20 +31,20 @@ jobs:
             - name: Test scheduling delays
               shell: bash
               run: |
-                swiftc Sources/tgapi/AutomaticScheduleTiming.swift scripts/test-schedule-timing.swift -o "$RUNNER_TEMP/tgextra-timing-tests"
-                "$RUNNER_TEMP/tgextra-timing-tests"
+                swiftc Sources/tgapi/AutomaticScheduleTiming.swift scripts/test-schedule-timing.swift -o "$RUNNER_TEMP/tgextrafe-timing-tests"
+                "$RUNNER_TEMP/tgextrafe-timing-tests"
 
             - name: Test legacy and new network account identity
               shell: bash
               run: |
-                swiftc Sources/tgapi/NativeAccountNetwork.swift scripts/test-network-account.swift -o "$RUNNER_TEMP/tgextra-network-account-tests"
-                "$RUNNER_TEMP/tgextra-network-account-tests"
+                swiftc Sources/tgapi/NativeAccountNetwork.swift scripts/test-network-account.swift -o "$RUNNER_TEMP/tgextrafe-network-account-tests"
+                "$RUNNER_TEMP/tgextrafe-network-account-tests"
 
             - name: Test native outgoing value layouts
               shell: bash
               run: |
-                swiftc Sources/tgapi/NativeValueAccess.swift scripts/test-native-value-access.swift -o "$RUNNER_TEMP/tgextra-native-value-tests"
-                "$RUNNER_TEMP/tgextra-native-value-tests"
+                swiftc Sources/tgapi/NativeValueAccess.swift scripts/test-native-value-access.swift -o "$RUNNER_TEMP/tgextrafe-native-value-tests"
+                "$RUNNER_TEMP/tgextrafe-native-value-tests"
 
             - name: Test native network request service ABI
               shell: bash
@@ -54,8 +54,8 @@ jobs:
             - name: Test typing and draft privacy policy
               shell: bash
               run: |
-                clang -fobjc-arc -framework Foundation Sources/tgapi/TypingActivityPolicy.m scripts/test-typing-activity-policy.m -o "$RUNNER_TEMP/tgextra-typing-tests"
-                "$RUNNER_TEMP/tgextra-typing-tests"
+                clang -fobjc-arc -framework Foundation Sources/tgapi/TypingActivityPolicy.m scripts/test-typing-activity-policy.m -o "$RUNNER_TEMP/tgextrafe-typing-tests"
+                "$RUNNER_TEMP/tgextrafe-typing-tests"
 
             - name: Test enqueue metadata with a hidden host accessor
               shell: bash
@@ -69,55 +69,55 @@ jobs:
             - name: Test all supported translations
               shell: bash
               run: |
-                swiftc scripts/test-localizations.swift -parse-as-library -o "$RUNNER_TEMP/tgextra-localization-tests"
-                "$RUNNER_TEMP/tgextra-localization-tests"
-                plutil -lint TGExtra.bundle/*.lproj/Localizable.strings
+                swiftc scripts/test-localizations.swift -parse-as-library -o "$RUNNER_TEMP/tgextrafe-localization-tests"
+                "$RUNNER_TEMP/tgextrafe-localization-tests"
+                plutil -lint TGExtraFE.bundle/*.lproj/Localizable.strings
 
             - name: Test advertisement detection
               shell: bash
               run: |
-                swiftc Sources/tgapi/AdvertisementFilter.swift scripts/test-ad-filter.swift -o "$RUNNER_TEMP/tgextra-ad-tests"
-                "$RUNNER_TEMP/tgextra-ad-tests"
+                swiftc Sources/tgapi/AdvertisementFilter.swift scripts/test-ad-filter.swift -o "$RUNNER_TEMP/tgextrafe-ad-tests"
+                "$RUNNER_TEMP/tgextrafe-ad-tests"
 
             - name: Test spoiler recognition and protected media exclusions
               shell: bash
               run: |
-                swiftc Sources/tgapi/SpoilerPolicy.swift scripts/test-spoiler-policy.swift -o "$RUNNER_TEMP/tgextra-spoiler-tests"
-                "$RUNNER_TEMP/tgextra-spoiler-tests"
+                swiftc Sources/tgapi/SpoilerPolicy.swift scripts/test-spoiler-policy.swift -o "$RUNNER_TEMP/tgextrafe-spoiler-tests"
+                "$RUNNER_TEMP/tgextrafe-spoiler-tests"
 
             - name: Test story decoration detection
               shell: bash
               run: |
-                swiftc Sources/tgapi/StoryVisibility.swift scripts/test-story-visibility.swift -o "$RUNNER_TEMP/tgextra-story-tests"
-                "$RUNNER_TEMP/tgextra-story-tests"
+                swiftc Sources/tgapi/StoryVisibility.swift scripts/test-story-visibility.swift -o "$RUNNER_TEMP/tgextrafe-story-tests"
+                "$RUNNER_TEMP/tgextrafe-story-tests"
 
             - name: Test spoiler display formatting and outgoing input preservation
               shell: bash
               run: |
-                clang -fobjc-arc -framework Foundation -framework CoreFoundation Sources/tgapi/SpoilerTextRendering.m scripts/test-spoiler-text-rendering.m -o "$RUNNER_TEMP/tgextra-spoiler-text-tests"
-                "$RUNNER_TEMP/tgextra-spoiler-text-tests"
-                clang -fobjc-arc -c Sources/tgapi/SpoilerTextRendering.m -o "$RUNNER_TEMP/tgextra-spoiler-text.o"
-                swiftc -parse-as-library scripts/test-spoiler-text-rendering.swift "$RUNNER_TEMP/tgextra-spoiler-text.o" -o "$RUNNER_TEMP/tgextra-swift-spoiler-tests"
-                "$RUNNER_TEMP/tgextra-swift-spoiler-tests"
+                clang -fobjc-arc -framework Foundation -framework CoreFoundation Sources/tgapi/SpoilerTextRendering.m scripts/test-spoiler-text-rendering.m -o "$RUNNER_TEMP/tgextrafe-spoiler-text-tests"
+                "$RUNNER_TEMP/tgextrafe-spoiler-text-tests"
+                clang -fobjc-arc -c Sources/tgapi/SpoilerTextRendering.m -o "$RUNNER_TEMP/tgextrafe-spoiler-text.o"
+                swiftc -parse-as-library scripts/test-spoiler-text-rendering.swift "$RUNNER_TEMP/tgextrafe-spoiler-text.o" -o "$RUNNER_TEMP/tgextrafe-swift-spoiler-tests"
+                "$RUNNER_TEMP/tgextrafe-swift-spoiler-tests"
 
             - name: Test retained-message identity and decoder symbol
               shell: bash
               run: |
-                swiftc Sources/tgapi/RetainedMessageIdentity.swift Sources/tgapi/RetainedMessageIndex.swift scripts/test-retained-message-identity.swift -o "$RUNNER_TEMP/tgextra-retained-tests"
-                "$RUNNER_TEMP/tgextra-retained-tests"
+                swiftc Sources/tgapi/RetainedMessageIdentity.swift Sources/tgapi/RetainedMessageIndex.swift scripts/test-retained-message-identity.swift -o "$RUNNER_TEMP/tgextrafe-retained-tests"
+                "$RUNNER_TEMP/tgextrafe-retained-tests"
                 swiftc -module-name Postbox -emit-library scripts/retained-decoder-symbol-fixture.swift -o "$RUNNER_TEMP/retained-decoder-fixture.dylib"
                 nm -g "$RUNNER_TEMP/retained-decoder-fixture.dylib" | grep -F '$s7Postbox9MessageIdV19decodeArrayFromDataySayACG10Foundation0G0VFZ'
 
             - name: Test retained archive grouping
               shell: bash
               run: |
-                swiftc Sources/tgapi/RetainedMessageIdentity.swift Sources/tgapi/RetainedMessageArchive.swift scripts/test-retained-archive.swift -o "$RUNNER_TEMP/tgextra-archive-tests"
-                "$RUNNER_TEMP/tgextra-archive-tests"
+                swiftc Sources/tgapi/RetainedMessageIdentity.swift Sources/tgapi/RetainedMessageArchive.swift scripts/test-retained-archive.swift -o "$RUNNER_TEMP/tgextrafe-archive-tests"
+                "$RUNNER_TEMP/tgextrafe-archive-tests"
 
             - name: Test SwiftSignalKit disposable ABI
               shell: bash
               run: |
-                fixture="$RUNNER_TEMP/tgextra-disposable-abi"
+                fixture="$RUNNER_TEMP/tgextrafe-disposable-abi"
                 mkdir -p "$fixture/native" "$fixture/stub"
                 swiftc -module-name SwiftSignalKit -emit-library -emit-module scripts/disposable-abi-fixture.swift -emit-module-path "$fixture/native/SwiftSignalKit.swiftmodule" -o "$fixture/native/libSwiftSignalKit.dylib"
                 target="$(uname -m)-apple-macosx14.0"
@@ -128,13 +128,13 @@ jobs:
             - name: Test account avatar identity and fallback
               shell: bash
               run: |
-                swiftc Sources/tgapi/AccountAvatarPolicy.swift scripts/test-account-avatar.swift -o "$RUNNER_TEMP/tgextra-avatar-tests"
-                "$RUNNER_TEMP/tgextra-avatar-tests"
+                swiftc Sources/tgapi/AccountAvatarPolicy.swift scripts/test-account-avatar.swift -o "$RUNNER_TEMP/tgextrafe-avatar-tests"
+                "$RUNNER_TEMP/tgextrafe-avatar-tests"
 
             - name: Test native avatar batch ABI
               shell: bash
               run: |
-                fixture="$RUNNER_TEMP/tgextra-avatar-abi"
+                fixture="$RUNNER_TEMP/tgextrafe-avatar-abi"
                 mkdir -p "$fixture/native" "$fixture/stub"
                 swiftc -module-name SwiftSignalKit -emit-library -emit-module scripts/avatar-signal-abi-fixture.swift -emit-module-path "$fixture/native/SwiftSignalKit.swiftmodule" -o "$fixture/native/libSwiftSignalKit.dylib"
                 swiftc -module-name Postbox -enable-library-evolution -emit-library -emit-module -I "$fixture/native" -L "$fixture/native" -lSwiftSignalKit scripts/avatar-postbox-abi-fixture.swift -emit-module-path "$fixture/native/Postbox.swiftmodule" -o "$fixture/native/libPostbox.dylib"
@@ -148,15 +148,21 @@ jobs:
             - name: Test manual chat and topic read scopes
               shell: bash
               run: |
-                swiftc Sources/tgapi/AccountAvatarPolicy.swift Sources/tgapi/ManualReadPolicy.swift Sources/tgapi/ManualReadNavigation.swift scripts/test-manual-read.swift -o "$RUNNER_TEMP/tgextra-manual-read-tests"
-                "$RUNNER_TEMP/tgextra-manual-read-tests"
-                plutil -lint TGExtra.bundle/en.lproj/Localizable.strings TGExtra.bundle/it.lproj/Localizable.strings
+                swiftc Sources/tgapi/AccountAvatarPolicy.swift Sources/tgapi/ManualReadPolicy.swift Sources/tgapi/ManualReadNavigation.swift scripts/test-manual-read.swift -o "$RUNNER_TEMP/tgextrafe-manual-read-tests"
+                "$RUNNER_TEMP/tgextrafe-manual-read-tests"
+                plutil -lint TGExtraFE.bundle/en.lproj/Localizable.strings TGExtraFE.bundle/it.lproj/Localizable.strings
+
+            - name: Test preference and archive migration
+              shell: bash
+              run: |
+                swiftc -parse-as-library Sources/tgapi/BrandMigration.swift scripts/test-brand-migration.swift -o "$RUNNER_TEMP/tgextrafe-brand-migration"
+                "$RUNNER_TEMP/tgextrafe-brand-migration"
 
             - name: Test manual read acknowledgements and errors
               shell: bash
               run: |
-                clang -fobjc-arc -framework Foundation Sources/tgapi/ManualReadResponse.m scripts/test-manual-read-response.m -lz -o "$RUNNER_TEMP/tgextra-read-response-tests"
-                "$RUNNER_TEMP/tgextra-read-response-tests"
+                clang -fobjc-arc -framework Foundation Sources/tgapi/ManualReadResponse.m scripts/test-manual-read-response.m -lz -o "$RUNNER_TEMP/tgextrafe-read-response-tests"
+                "$RUNNER_TEMP/tgextrafe-read-response-tests"
 
             - name: Fetch Theos
               uses: actions/checkout@v7
@@ -184,14 +190,14 @@ jobs:
             - name: Check generated manual-read navigation hooks
               shell: bash
               run: |
-                perl "$THEOS/vendor/logos/bin/logos.pl" -c generator=internal Sources/tgapi/UI/ManualReadHooks.xm > "$RUNNER_TEMP/tgextra-manual-read-hooks.mm"
-                xcrun --sdk iphoneos clang++ -fobjc-arc -fsyntax-only -arch arm64 -mios-version-min=14.0 -x objective-c++ -I Sources/tgapi/UI -I Sources/tgapiC/include "$RUNNER_TEMP/tgextra-manual-read-hooks.mm"
+                perl "$THEOS/vendor/logos/bin/logos.pl" -c generator=internal Sources/tgapi/UI/ManualReadHooks.xm > "$RUNNER_TEMP/tgextrafe-manual-read-hooks.mm"
+                xcrun --sdk iphoneos clang++ -fobjc-arc -fsyntax-only -arch arm64 -mios-version-min=14.0 -x objective-c++ -I Sources/tgapi/UI -I Sources/tgapiC/include "$RUNNER_TEMP/tgextrafe-manual-read-hooks.mm"
 
             - name: Check generated privacy and common serialization hooks
               shell: bash
               run: |
-                perl "$THEOS/vendor/logos/bin/logos.pl" -c generator=internal Sources/tgapi/Hooks.xm > "$RUNNER_TEMP/tgextra-privacy-hooks.mm"
-                xcrun --sdk iphoneos clang++ -fobjc-arc -fsyntax-only -arch arm64 -mios-version-min=14.0 -x objective-c++ -I Sources/tgapi -I Sources/tgapiC/include "$RUNNER_TEMP/tgextra-privacy-hooks.mm"
+                perl "$THEOS/vendor/logos/bin/logos.pl" -c generator=internal Sources/tgapi/Hooks.xm > "$RUNNER_TEMP/tgextrafe-privacy-hooks.mm"
+                xcrun --sdk iphoneos clang++ -fobjc-arc -fsyntax-only -arch arm64 -mios-version-min=14.0 -x objective-c++ -I Sources/tgapi -I Sources/tgapiC/include "$RUNNER_TEMP/tgextrafe-privacy-hooks.mm"
 
             - name: Check native Swift bridges with the package SDK
               shell: bash
@@ -209,13 +215,13 @@ jobs:
             - name: Verify internal tweak symbols
               shell: bash
               run: |
-                test -n "$(find .theos/obj -type f -name TGExtra.dylib -print -quit)"
+                test -n "$(find .theos/obj -type f -name TGExtraFE.dylib -print -quit)"
                 while IFS= read -r library; do
-                  if nm -u "$library" | grep -E '(_TGExtra|__Z.*TGExtra)'; then
-                    echo "Unresolved internal TGExtra symbol in $library"
+                  if nm -u "$library" | grep -E '(_TGExtraFE|__Z.*TGExtraFE)'; then
+                    echo "Unresolved internal TGExtraFE symbol in $library"
                     exit 1
                   fi
-                  nm -g "$library" | grep -E ' [Tt] _TGExtraRefreshStoryVisibility$'
+                  nm -g "$library" | grep -E ' [Tt] _TGExtraFERefreshStoryVisibility$'
                   if nm -u "$library" | grep -E '_\$s12TelegramCore(14EnqueueMessageOMa|14EnqueueMessageO21withUpdatedAttributes|32NotificationInfoMessageAttribute|36OutgoingScheduleInfoMessageAttribute|37NotificationInfoMessageAttributeFlags)'; then
                     echo "Outgoing message attributes must not require legacy TelegramCore exports: $library"
                     exit 1
@@ -224,7 +230,7 @@ jobs:
                     echo "Incompatible resilient Disposable dispatch thunk"
                     exit 1
                   fi
-                done < <(find .theos/obj -type f -name TGExtra.dylib)
+                done < <(find .theos/obj -type f -name TGExtraFE.dylib)
 
             - name: Upload DEB
               uses: actions/upload-artifact@v7
@@ -299,7 +305,7 @@ jobs:
                 GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               with:
                 tag_name: release
-                name: TGExtra FE
+                name: TGExtraFE
                 body_path: release_body.md
                 files: packages/*.deb
                 draft: false

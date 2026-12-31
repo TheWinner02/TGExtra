@@ -1,12 +1,12 @@
 #import "Headers.h"
 
-@interface TGExtraPolicyProbe : NSObject
+@interface TGExtraFEPolicyProbe : NSObject
 @property (nonatomic, strong) NSData *fakeData;
 @end
-@implementation TGExtraPolicyProbe
+@implementation TGExtraFEPolicyProbe
 @end
 
-@implementation TGExtraNetworkPolicy
+@implementation TGExtraFENetworkPolicy
 + (NSData *)fakeResponseForPayload:(NSData *)payload {
     if (payload.length < 4) return nil;
     int32_t function = 0;
@@ -15,7 +15,7 @@
     // hook. Never forward a request to the server merely to fake its result.
     // Handlers only assign fakeData. Own the probe so the new engine does not
     // depend on MTRequest, injected properties, or Logos constructor ordering.
-    MTRequest *probe = (MTRequest *)(id)[[TGExtraPolicyProbe alloc] init];
+    MTRequest *probe = (MTRequest *)(id)[[TGExtraFEPolicyProbe alloc] init];
     switch (function) {
         case kAccountUpdateOnlineStatus:
             if (payload.length >= 8) handleOnlineStatus(probe, payload);

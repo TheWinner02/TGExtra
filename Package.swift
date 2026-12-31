@@ -65,7 +65,7 @@ let swiftFlags: [String] = libFlags + [
 ]
 
 let package = Package(
-    name: "tgapi",
+    name: "TGExtraFE",
     platforms: [.iOS(deploymentTarget)],
     products: [
         .library(

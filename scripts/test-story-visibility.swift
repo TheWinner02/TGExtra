@@ -17,7 +17,7 @@ struct StoryVisibilityTests {
             ("AvatarNode.AvatarNode", false), ("UIKit.UIView", false)
         ]
         for (name, expected) in cases {
-            precondition(TGExtraStoryFilter.isStoryDecorationClass(name) == expected, name)
+            precondition(TGExtraFEStoryFilter.isStoryDecorationClass(name) == expected, name)
         }
         print("Story visibility: \(cases.count) tests passed")
     }

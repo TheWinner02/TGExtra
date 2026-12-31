@@ -2,14 +2,14 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 
-@_silgen_name("TGExtraAvatarFixturePostbox")
+@_silgen_name("TGExtraFEAvatarFixturePostbox")
 func avatarFixturePostbox() -> Postbox
 
 @main
 struct AvatarBatchABITests {
     static func main() {
         precondition(NativePeerLookup.missing().isEmpty, "Native peer APIs must resolve through a valid Darwin process handle")
-        precondition(NativePeerLookup.missing(in: ["TGExtraNonexistentPeerSymbolForTest"]) == [0])
+        precondition(NativePeerLookup.missing(in: ["TGExtraFENonexistentPeerSymbolForTest"]) == [0])
         precondition(NativePeerLookup.missing(in: []) == [])
         let data = AccountAvatarPolicy.encodedPeerIds("123")!
         let ids = PeerId.decodeArrayFromBuffer(ReadBuffer(data: data))

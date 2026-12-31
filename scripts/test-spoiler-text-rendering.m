@@ -17,16 +17,16 @@ static void assertDisplayText(NSAttributedString *text) {
 int main(void) {
     @autoreleasepool {
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-        id previous = [defaults objectForKey:@"TGExtraRevealSpoilers"];
-        TGExtraInstallSpoilerTextRendering();
-        TGExtraInstallSpoilerTextRendering();
+        id previous = [defaults objectForKey:@"TGExtraFERevealSpoilers"];
+        TGExtraFEInstallSpoilerTextRendering();
+        TGExtraFEInstallSpoilerTextRendering();
         NSDictionary *source = @{displaySpoiler: @YES, inputSpoiler: @YES,
             @"NSFont": @"fixture-font", @"TelegramTextUrl": @"https://example.com"};
-        [defaults setBool:NO forKey:@"TGExtraRevealSpoilers"];
+        [defaults setBool:NO forKey:@"TGExtraFERevealSpoilers"];
         NSMutableAttributedString *original = [[NSMutableAttributedString alloc] initWithString:@"Test"];
         [original addAttributes:source range:NSMakeRange(0, 4)];
         assert([[original attribute:displaySpoiler atIndex:0 effectiveRange:NULL] boolValue]);
-        [defaults setBool:YES forKey:@"TGExtraRevealSpoilers"];
+        [defaults setBool:YES forKey:@"TGExtraFERevealSpoilers"];
         // Presentation filtering must not mutate a source dictionary or a
         // previously created model/input string, even across account switches.
         assert([source[displaySpoiler] boolValue]);
@@ -61,13 +61,13 @@ int main(void) {
                 assertDisplayText(text);
             }
         });
-        [defaults setBool:NO forKey:@"TGExtraRevealSpoilers"];
+        [defaults setBool:NO forKey:@"TGExtraFERevealSpoilers"];
         NSMutableAttributedString *disabled = [[NSMutableAttributedString alloc] initWithString:@"Test"];
         [disabled addAttribute:displaySpoiler value:@YES range:NSMakeRange(0, 4)];
         assert([[disabled attribute:displaySpoiler atIndex:0 effectiveRange:NULL] boolValue]);
         assert([source[displaySpoiler] boolValue]);
-        if (previous) [defaults setObject:previous forKey:@"TGExtraRevealSpoilers"];
-        else [defaults removeObjectForKey:@"TGExtraRevealSpoilers"];
+        if (previous) [defaults setObject:previous forKey:@"TGExtraFERevealSpoilers"];
+        else [defaults removeObjectForKey:@"TGExtraFERevealSpoilers"];
         puts("Spoiler display formatting, input preservation, class clusters and parallel rendering passed");
     }
     return 0;

@@ -1,6 +1,6 @@
 import Foundation
 
-@_cdecl("TGExtraCanUseOpaqueSwiftABI")
+@_cdecl("TGExtraFECanUseOpaqueSwiftABI")
 func fixtureOpaqueABI() -> Bool { true }
 
 private final class ScalarFixture {
@@ -46,7 +46,7 @@ private enum OutgoingFixture {
         precondition(NativeValueAccess.fields(Int32.self, isClass: true) == nil)
         precondition(NativeValueAccess.classField(WeakFixture(), name: "object", as: NSObject?.self) == nil)
         typealias NoArgumentFunction = @convention(thin) () -> Void
-        precondition(NativeValueAccess.runtimeFunction("TGExtraMissingRuntimeFunctionFixture", as: NoArgumentFunction.self) == nil)
+        precondition(NativeValueAccess.runtimeFunction("TGExtraFEMissingRuntimeFunctionFixture", as: NoArgumentFunction.self) == nil)
         print("Native value access: enum ownership/case preservation, scalar allocation and unknown-layout rejection passed")
     }
 }

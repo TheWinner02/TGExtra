@@ -54,6 +54,6 @@ Le verifiche statiche non certificano il caricamento del tweak, il dispatch effe
 5. Invio silenzioso, inclusi inoltri e invii gia programmati; verifica anche dal dispositivo destinatario.
 6. Annunci, storie, spoiler durante scrolling, contenuti protetti e media temporanei.
 
-Nel log `[TGExtra Network]` viene registrato se e stato installato l'adattatore della nuova rete. In caso di ABI non riconosciuta le richieste privacy interessate vengono sospese; il dettaglio e salvato anche in TGExtraNetworkCompatibilityStatus.
+Nel log `[TGExtraFE Network]` viene registrato se e stato installato l'adattatore della nuova rete. In caso di ABI non riconosciuta le richieste privacy interessate vengono sospese; il dettaglio e salvato anche in TGExtraFENetworkCompatibilityStatus.
 
 Riferimenti usati per incrociare il binario: [Network](https://github.com/TelegramMessenger/Telegram-iOS/blob/master/submodules/TelegramCore/Sources/Network/Network.swift), [NetworkEngine](https://github.com/TelegramMessenger/Telegram-iOS/blob/master/submodules/TelegramCore/Sources/Network/NetworkEngine.swift), [ABI Swift](https://github.com/swiftlang/swift/tree/main/include/swift/ABI). I sorgenti master sono riferimenti per interpretare il binario, non prova della revisione esatta usata da Swiftgram.

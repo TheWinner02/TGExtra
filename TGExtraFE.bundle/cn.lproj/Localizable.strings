@@ -8,7 +8,7 @@
 "RECENT_RPC" = "最近的 RPC";
 "RETAINED_STATUS" = "当前账号：已登记 %ld 条消息；从聊天中读取了 %ld 个完整消息 ID。";
 
-/* TGExtra features and shared interface */
+/* TGExtraFE features and shared interface */
 "ANTI_REVOKE_TITLE" = "保留已删除的消息";
 "ANTI_REVOKE_SUBTITLE" = "发送者删除消息后，仍让消息保持可见。";
 "CLEAR_RETAINED_MESSAGES_TITLE" = "清除保留的已删除消息";
@@ -34,7 +34,7 @@
 "RETAINED_ARCHIVE_SUBTITLE" = "按聊天浏览此账号保留的消息。";
 "RETAINED_ARCHIVE_EMPTY" = "此账号没有已登记的保留消息。";
 "RETAINED_ARCHIVE_LOADING" = "正在读取本地消息…";
-"RETAINED_ARCHIVE_ACCOUNT" = "请先打开要查看的账号中的聊天，然后重新打开 TGExtra。";
+"RETAINED_ARCHIVE_ACCOUNT" = "请先打开要查看的账号中的聊天，然后重新打开 TGExtraFE。";
 "RETAINED_ARCHIVE_UNKNOWN" = "未识别的聊天";
 "RETAINED_ARCHIVE_CHAT" = "聊天";
 "RETAINED_ARCHIVE_TOPIC" = "话题";
@@ -211,5 +211,5 @@
 "MENU_INTERFACE_SUBTITLE" = "广告和动态显示设置。";
 "MENU_TOOLS_TITLE" = "应用与工具";
 "MENU_TOOLS_SUBTITLE" = "通话确认、文件选择、位置和语言。";
-"MENU_ABOUT_SUBTITLE" = "开发者及 TGExtra 相关说明。";
+"MENU_ABOUT_SUBTITLE" = "开发者及 TGExtraFE 相关说明。";
 "MENU_ACTIVITY_HEADER" = "状态和活动";

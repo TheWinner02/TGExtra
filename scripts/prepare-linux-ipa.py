@@ -1,4 +1,4 @@
-"""Inject the Linux-built TGExtra sideload package into an arm64 IPA."""
+"""Inject the Linux-built TGExtraFE sideload package into an arm64 IPA."""
 
 import argparse
 import copy
@@ -15,13 +15,14 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 
-SUPPORT = "Library/Application Support/TGExtra/"
+SUPPORT = "Library/Application Support/TGExtraFE/"
 DYLIBS = {
-    "libTGExtra.dylib": "Library/MobileSubstrate/DynamicLibraries/TGExtra.dylib",
+    "libTGExtraFE.dylib": "Library/MobileSubstrate/DynamicLibraries/TGExtraFE.dylib",
     "SideloadFix.dylib": SUPPORT + "Sideload/SideloadFix.dylib",
     "NSEFix.dylib": SUPPORT + "Sideload/NSEFix.dylib",
 }
 EXTRA_PATCH = "@rpath/zxPluginsInject.dylib"
+LEGACY_TWEAK_FILES = {"TGExtra.dylib", "libTGExtra.dylib"}
 
 
 def read_package(deb):
@@ -32,10 +33,10 @@ def read_package(deb):
         data = {name: archive.extractfile(files[path]).read() for name, path in DYLIBS.items()}
         resources = {
             path.removeprefix(SUPPORT): archive.extractfile(member).read()
-            for path, member in files.items() if path.startswith(SUPPORT + "TGExtra.bundle/")
+            for path, member in files.items() if path.startswith(SUPPORT + "TGExtraFE.bundle/")
         }
-    if "TGExtra.bundle/langs.json" not in resources:
-        raise ValueError("TGExtra.bundle is missing from the package")
+    if "TGExtraFE.bundle/langs.json" not in resources:
+        raise ValueError("TGExtraFE.bundle is missing from the package")
     return version, data, resources
 
 
@@ -121,8 +122,12 @@ def prepare(base, deb, output):
         expected = [f"@executable_path/Frameworks/{name}" for name in libraries]
         additions = {f"{root}/Frameworks/{name}": data for name, data in libraries.items()}
         additions.update({f"{root}/{name}": data for name, data in resources.items()})
-        if any(path in archive.NameToInfo for path in additions) or set(expected + [EXTRA_PATCH]) & set(existing):
-            raise ValueError("The IPA already contains TGExtra or sideload patches")
+        legacy_installed = any(PurePosixPath(name).name in LEGACY_TWEAK_FILES for name in existing)
+        legacy_resources = f"{root}/TGExtra.bundle/langs.json" in archive.NameToInfo
+        if (legacy_installed or legacy_resources or
+                any(path in archive.NameToInfo for path in additions) or
+                set(expected + [EXTRA_PATCH]) & set(existing)):
+            raise ValueError("The IPA already contains TGExtraFE or sideload patches")
 
         scratch = Path(temp)
         app = scratch / "app"
@@ -142,7 +147,7 @@ def prepare(base, deb, output):
                 raise ValueError("Unexpected patched package contents")
             result.getinfo(f"{root}/Frameworks/zxPluginsInject.dylib")
 
-        target = output / f"{bundle_id}-{app_version}-TGExtra-{tweak_version}-Linux-arm64.ipa"
+        target = output / f"{bundle_id}-{app_version}-TGExtraFE-{tweak_version}-Linux-arm64.ipa"
         patched.replace(target)
         print(target)
 

@@ -12,7 +12,7 @@ install_ldid() {
   esac
 
   # The upstream macOS binaries depend only on system libraries.
-  tools_dir="${RUNNER_TEMP:?RUNNER_TEMP is required}/tgextra-build-tools"
+  tools_dir="${RUNNER_TEMP:?RUNNER_TEMP is required}/tgextrafe-build-tools"
   mkdir -p "$tools_dir"
   download="$tools_dir/ldid.download"
   curl --fail --silent --show-error --location --retry 3 \

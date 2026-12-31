@@ -39,7 +39,7 @@ static NSData *gzipPacked(NSData *data) {
     return result;
 }
 static BOOL accepted(NSData *data, uint32_t function) {
-    return [TGExtraManualReadResponse decodeData:data requestFunction:function].accepted;
+    return [TGExtraFEManualReadResponse decodeData:data requestFunction:function].accepted;
 }
 int main(void) {
     @autoreleasepool {

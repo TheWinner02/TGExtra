@@ -1,14 +1,14 @@
-name: Build TGExtra DEB (Linux)
+name: Build TGExtraFE DEB (Linux)
 
 on:
   push:
     branches: [dev]
     paths:
       - 'Sources/**'
-      - 'TGExtra.bundle/**'
+      - 'TGExtraFE.bundle/**'
       - 'layout/**'
       - 'Makefile'
-      - 'TGExtra.plist'
+      - 'TGExtraFE.plist'
       - 'scripts/build-linux.sh'
       - 'scripts/install-linux-ldid.sh'
       - '.github/workflows/build-linux.yml'
@@ -57,12 +57,12 @@ jobs:
       - name: Cache Linux toolchain downloads
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/tgextra-linux/downloads
+          path: ${{ runner.temp }}/tgextrafe-linux/downloads
           key: linux-ios-tools-ubuntu24-x64-${{ hashFiles('scripts/build-linux.sh') }}
 
       - name: Build arm64 package
         env:
-          TGEXTRA_LINUX_TOOLS: ${{ runner.temp }}/tgextra-linux
+          TGEXTRAFE_LINUX_TOOLS: ${{ runner.temp }}/tgextrafe-linux
           PACKAGE_SCHEME: ${{ matrix.scheme }}
           SIDELOAD_PACKAGE: ${{ inputs.sideload }}
         run: |
@@ -71,7 +71,7 @@ jobs:
             args+=("THEOS_PACKAGE_SCHEME=$PACKAGE_SCHEME")
           fi
           if [[ "$SIDELOAD_PACKAGE" == true ]]; then
-            args+=(TGEXTRA_SIDELOAD_PACKAGE=1)
+            args+=(TGEXTRAFE_SIDELOAD_PACKAGE=1)
           fi
           bash scripts/build-linux.sh "${args[@]}"
 

@@ -85,7 +85,7 @@ enum NativeValueAccess {
     // Telegram classes or objects containing reference/weak/unowned fields.
     static func scalarObject(_ type: AnyClass, expected: [(String, Any.Type)],
                              initialize: (UnsafeMutableRawPointer, [Field]) -> Void) -> AnyObject? {
-        guard TGExtraCanUseOpaqueSwiftABI(), let allocate else { return nil }
+        guard TGExtraFECanUseOpaqueSwiftABI(), let allocate else { return nil }
         let superclass = class_getSuperclass(type).map(NSStringFromClass)
         guard superclass == nil || superclass == "SwiftObject" || superclass == "Swift._SwiftObject" || superclass == "_TtCs12_SwiftObject" else { return nil }
         guard
@@ -113,7 +113,7 @@ enum NativeValueAccess {
     // typed field, and restore the original case tag. Other associated values
     // (reply, thread, grouping, rich text, correlation IDs) remain untouched.
     static func replacingEnumField<E, T>(_ value: E, name: String, with replacement: T) -> E? {
-        guard TGExtraCanUseOpaqueSwiftABI() else { return nil }
+        guard TGExtraFECanUseOpaqueSwiftABI() else { return nil }
         let mirror = Mirror(reflecting: value)
         guard mirror.displayStyle == .enum,
               let payload = mirror.children.first?.value,
@@ -151,5 +151,5 @@ enum NativeValueAccess {
     }
 }
 
-@_silgen_name("TGExtraCanUseOpaqueSwiftABI")
-func TGExtraCanUseOpaqueSwiftABI() -> Bool
+@_silgen_name("TGExtraFECanUseOpaqueSwiftABI")
+func TGExtraFECanUseOpaqueSwiftABI() -> Bool

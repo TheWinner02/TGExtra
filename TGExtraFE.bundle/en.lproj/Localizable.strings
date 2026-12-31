@@ -8,7 +8,7 @@
 "RECENT_RPC" = "Recent RPCs";
 "RETAINED_STATUS" = "Open account: %ld registered messages; %ld full message IDs read from chats.";
 
-/* TGExtra features and shared interface */
+/* TGExtraFE features and shared interface */
 "LANGUAGE_CHANGE" = "Change language";
 "ERROR_TITLE" = "Error";
 "LANGUAGE_LOAD_ERROR" = "Could not load the language data.";
@@ -152,7 +152,7 @@
 "RETAINED_ARCHIVE_SUBTITLE" = "Browse this account's retained messages, grouped by chat.";
 "RETAINED_ARCHIVE_EMPTY" = "No retained messages registered for this account.";
 "RETAINED_ARCHIVE_LOADING" = "Reading local messages…";
-"RETAINED_ARCHIVE_ACCOUNT" = "Open a chat in the account to inspect, then reopen TGExtra.";
+"RETAINED_ARCHIVE_ACCOUNT" = "Open a chat in the account to inspect, then reopen TGExtraFE.";
 "RETAINED_ARCHIVE_UNKNOWN" = "Unidentified chats";
 "RETAINED_ARCHIVE_CHAT" = "Chat";
 "RETAINED_ARCHIVE_TOPIC" = "Topic";
@@ -220,5 +220,5 @@
 "MENU_INTERFACE_SUBTITLE" = "Ads and story visibility.";
 "MENU_TOOLS_TITLE" = "App and tools";
 "MENU_TOOLS_SUBTITLE" = "Call confirmation, file picker, location, and language.";
-"MENU_ABOUT_SUBTITLE" = "Developers and notes about TGExtra.";
+"MENU_ABOUT_SUBTITLE" = "Developers and notes about TGExtraFE.";
 "MENU_ACTIVITY_HEADER" = "Status and activity";

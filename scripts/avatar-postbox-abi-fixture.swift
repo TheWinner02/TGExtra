@@ -38,5 +38,5 @@ public final class Postbox {
         return Signal(MultiplePeersView(id: ids[0]))
     }
 }
-@_silgen_name("TGExtraAvatarFixturePostbox")
+@_silgen_name("TGExtraFEAvatarFixturePostbox")
 public func avatarFixturePostbox() -> Postbox { Postbox() }

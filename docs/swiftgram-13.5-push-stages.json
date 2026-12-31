@@ -716,7 +716,7 @@
       "duplicateArchiveEntries": 0
     },
     "injected": {
-      "file": "C:\\Users\\u1645\\Downloads\\injected-artifacts\\app.swiftgram.ios-13.5-TGExtra-2.0.ipa",
+      "file": "C:\\Users\\u1645\\Downloads\\injected-artifacts\\app.swiftgram.ios-13.5-TGExtraFE-2.0.ipa",
       "sha256": "ab09b8472a6c130fd8578821ff0cd39b218395424f3d138043fc7e41e715eacc",
       "bundles": [
         {
@@ -807,7 +807,7 @@
             "/usr/lib/swift/libswiftsimd.dylib",
             "/usr/lib/swift/libswiftFoundation.dylib",
             "/usr/lib/swift/libswiftUIKit.dylib",
-            "@executable_path/Frameworks/libTGExtra.dylib",
+            "@executable_path/Frameworks/libTGExtraFE.dylib",
             "@executable_path/Frameworks/SideloadFix.dylib",
             "@executable_path/Frameworks/NSEFix.dylib"
           ],
@@ -1410,7 +1410,7 @@
       "duplicateArchiveEntries": 0
     },
     "patched": {
-      "file": "C:\\Users\\u1645\\Downloads\\patched-artifacts\\app.swiftgram.ios-13.5-TGExtra-2.0.ipa",
+      "file": "C:\\Users\\u1645\\Downloads\\patched-artifacts\\app.swiftgram.ios-13.5-TGExtraFE-2.0.ipa",
       "sha256": "afc61795ddd7e7e9a5fe8ae7bb98f8e86bbc9090e3055c9f0ba0ca2e4588cf30",
       "bundles": [
         {
@@ -1501,7 +1501,7 @@
             "/usr/lib/swift/libswiftsimd.dylib",
             "/usr/lib/swift/libswiftFoundation.dylib",
             "/usr/lib/swift/libswiftUIKit.dylib",
-            "@executable_path/Frameworks/libTGExtra.dylib",
+            "@executable_path/Frameworks/libTGExtraFE.dylib",
             "@executable_path/Frameworks/SideloadFix.dylib",
             "@executable_path/Frameworks/NSEFix.dylib",
             "@rpath/zxPluginsInject.dylib"
@@ -2366,18 +2366,18 @@
       "added": [
         "Payload/Swiftgram.app/Frameworks/NSEFix.dylib",
         "Payload/Swiftgram.app/Frameworks/SideloadFix.dylib",
-        "Payload/Swiftgram.app/Frameworks/libTGExtra.dylib",
-        "Payload/Swiftgram.app/TGExtra.bundle/ar.lproj/Localizable.strings",
-        "Payload/Swiftgram.app/TGExtra.bundle/cn.lproj/Localizable.strings",
-        "Payload/Swiftgram.app/TGExtra.bundle/en.lproj/Localizable.strings",
-        "Payload/Swiftgram.app/TGExtra.bundle/es.lproj/Localizable.strings",
-        "Payload/Swiftgram.app/TGExtra.bundle/fr.lproj/Localizable.strings",
-        "Payload/Swiftgram.app/TGExtra.bundle/it.lproj/Localizable.strings",
-        "Payload/Swiftgram.app/TGExtra.bundle/ja.lproj/Localizable.strings",
-        "Payload/Swiftgram.app/TGExtra.bundle/langs.json",
-        "Payload/Swiftgram.app/TGExtra.bundle/ru.lproj/Localizable.strings",
-        "Payload/Swiftgram.app/TGExtra.bundle/tw.lproj/Localizable.strings",
-        "Payload/Swiftgram.app/TGExtra.bundle/vn.lproj/Localizable.strings"
+        "Payload/Swiftgram.app/Frameworks/libTGExtraFE.dylib",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/ar.lproj/Localizable.strings",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/cn.lproj/Localizable.strings",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/en.lproj/Localizable.strings",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/es.lproj/Localizable.strings",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/fr.lproj/Localizable.strings",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/it.lproj/Localizable.strings",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/ja.lproj/Localizable.strings",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/langs.json",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/ru.lproj/Localizable.strings",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/tw.lproj/Localizable.strings",
+        "Payload/Swiftgram.app/TGExtraFE.bundle/vn.lproj/Localizable.strings"
       ],
       "removed": [],
       "changed": [

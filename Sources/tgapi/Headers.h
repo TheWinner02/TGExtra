@@ -4,12 +4,12 @@
 #import "Constants.h"
 #import "../tgapiC/include/Tweak.h"
 
-@interface TGExtraSpoilerController : NSObject
+@interface TGExtraFESpoilerController : NSObject
 + (void)updateNode:(NSObject *)node;
 + (void)refresh;
 @end
 
-@interface TGExtraManualReadController : NSObject
+@interface TGExtraFEManualReadController : NSObject
 + (void)updateForController:(UIViewController *)controller;
 + (void)hideForController:(UIViewController *)controller;
 + (void)refreshButtons;
@@ -25,7 +25,7 @@
 + (NSData *)prepareDefaultSilent:(NSData *)data;
 @end
 
-@interface TGExtraDeletedMessageCleaner : NSObject
+@interface TGExtraFEDeletedMessageCleaner : NSObject
 + (BOOL)registerNode:(id)node;
 + (void)bindUI:(UIViewController *)ui presenter:(UIViewController *)presenter;
 + (void)copyUIBindingFrom:(UIViewController *)source toUI:(UIViewController *)destination;
@@ -36,21 +36,22 @@
 + (void)clearForUI:(UIViewController *)ui completion:(void (^)(NSInteger removed, NSInteger unresolved, NSString *error))completion;
 @end
 
-@interface TGExtraAdFilter : NSObject
+@interface TGExtraFEAdFilter : NSObject
 + (BOOL)nodeIsAdvertisement:(id)node;
 @end
 
-@interface TGExtraRetainedArchiveController : NSObject
+@interface TGExtraFERetainedArchiveController : NSObject
 + (void)presentFromUI:(UIViewController *)ui strings:(NSDictionary<NSString *, NSString *> *)strings;
 @end
 
-@interface TGExtraStoryFilter : NSObject
+@interface TGExtraFEStoryFilter : NSObject
 + (BOOL)isStoryDecorationClass:(NSString *)name;
 @end
 #ifdef __cplusplus
 extern "C" {
 #endif
-void TGExtraRefreshStoryVisibility(void);
+void TGExtraFERefreshStoryVisibility(void);
+void TGExtraFEPreparePreferences(void);
 #ifdef __cplusplus
 }
 #endif

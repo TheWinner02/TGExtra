@@ -1,6 +1,6 @@
-# TGExtra
+# TGExtraFE
 
-Telegram iOS Tweak (independent modification; not affiliated with Telegram). Package: `com.choco.tg`, name `TGExtra FE`.
+Telegram iOS Tweak (independent modification; not affiliated with Telegram). Package: `com.choco.tg`, name `TGExtraFE`.
 
 ## Build
 
@@ -14,7 +14,7 @@ Telegram iOS Tweak (independent modification; not affiliated with Telegram). Pac
 
 - No single `make test` target. CI compiles each script individually, e.g.:
   `swiftc Sources/tgapi/AutomaticScheduleTiming.swift scripts/test-schedule-timing.swift -o out && out`
-- Localizations: `swiftc scripts/test-localizations.swift -parse-as-library -o out && out` then `plutil -lint TGExtra.bundle/*.lproj/Localizable.strings`.
+- Localizations: `swiftc scripts/test-localizations.swift -parse-as-library -o out && out` then `plutil -lint TGExtraFE.bundle/*.lproj/Localizable.strings`.
 - Hook sources (`.xm`) are processed by Logos (`logos.pl generator=internal`), not compiled as normal ObjC++.
 
 ## Layout
@@ -23,7 +23,7 @@ Telegram iOS Tweak (independent modification; not affiliated with Telegram). Pac
 - `Sources/tgapiC` — C/ObjC bridge (`Tweak.m`, `NetworkServiceHooks.m`, `include/Tweak.h`, `module.modulemap`), imported as `tgapiC` from Swift.
 - `Sources/SwiftStubs` — `SwiftSignalKit`/`Postbox`/`TelegramCore` stub modules used for ABI tests.
 - `scripts/*.swift` / `*.m` / `*.sh` — ABI and behavior tests run by CI.
-- `TGExtra.bundle` — localized `Localizable.strings` + `langs.json` manifest; copied into `.deb` at stage time.
+- `TGExtraFE.bundle` — localized `Localizable.strings` + `langs.json` manifest; copied into `.deb` at stage time.
 - `docs/swiftgram-13.2-compatibility.md` — Italian notes on Swiftgram 13.2 binary adaptation and device regression steps.
 
 ## CI

@@ -20,7 +20,7 @@ private final class ManualReadButtonState: NSObject {
         self.controller = controller
         super.init()
         item = UIBarButtonItem(image: UIImage(systemName: "eye"), style: .plain, target: self, action: #selector(tapped))
-        item.accessibilityLabel = TGExtraManualReadTransport.text("MANUAL_READ_ACTION")
+        item.accessibilityLabel = TGExtraFEManualReadTransport.text("MANUAL_READ_ACTION")
     }
     func cancel() {
         operation = UUID()
@@ -37,12 +37,12 @@ private final class ManualReadButtonState: NSObject {
     }
     @objc private func tapped() {
         guard let controller, !busy else { return }
-        TGExtraManualReadController.markRead(controller, state: self)
+        TGExtraFEManualReadController.markRead(controller, state: self)
     }
 }
 
-@objc(TGExtraManualReadController)
-final class TGExtraManualReadController: NSObject {
+@objc(TGExtraFEManualReadController)
+final class TGExtraFEManualReadController: NSObject {
     private static var stateKey: UInt8 = 0
     private static var navigationStateKey: UInt8 = 0
     private static let owners = NSHashTable<UIViewController>.weakObjects()
@@ -134,15 +134,15 @@ final class TGExtraManualReadController: NSObject {
     fileprivate static func markRead(_ controller: UIViewController, state: ManualReadButtonState) {
         guard UserDefaults.standard.bool(forKey: preference) else { update(controller); return }
         func failure(_ key: String, diagnostic: String? = nil) {
-            var message = TGExtraManualReadTransport.text(key)
+            var message = TGExtraFEManualReadTransport.text(key)
             if let diagnostic {
-                message += "\n\n" + TGExtraManualReadTransport.text("MANUAL_READ_DIAGNOSTIC") + ": " + diagnostic
+                message += "\n\n" + TGExtraFEManualReadTransport.text("MANUAL_READ_DIAGNOSTIC") + ": " + diagnostic
             }
-            NSLog("[TGExtra Manual Read] %@", message)
-            UserDefaults.standard.set(message, forKey: "TGExtraManualReadStatus")
+            NSLog("[TGExtraFE Manual Read] %@", message)
+            UserDefaults.standard.set(message, forKey: "TGExtraFEManualReadStatus")
             if controller.presentedViewController == nil {
-                let alert = UIAlertController(title: TGExtraManualReadTransport.text("MANUAL_READ_TITLE"), message: message, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: TGExtraManualReadTransport.text("OK"), style: .default))
+                let alert = UIAlertController(title: TGExtraFEManualReadTransport.text("MANUAL_READ_TITLE"), message: message, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: TGExtraFEManualReadTransport.text("OK"), style: .default))
                 controller.present(alert, animated: true)
             }
         }
@@ -189,7 +189,7 @@ final class TGExtraManualReadController: NSObject {
         let operation = state.operation
         let load = RetainedArchiveLoad()
         state.load = load
-        UserDefaults.standard.set(TGExtraManualReadTransport.text("MANUAL_READ_PENDING"), forKey: "TGExtraManualReadStatus")
+        UserDefaults.standard.set(TGExtraFEManualReadTransport.text("MANUAL_READ_PENDING"), forKey: "TGExtraFEManualReadStatus")
         let signal = postbox.multiplePeersView(PeerId.decodeArrayFromBuffer(ReadBuffer(data: data)))
         load.track(signal.start(next: { [weak controller, weak state, weak load] view in
             DispatchQueue.main.async {
@@ -211,17 +211,17 @@ final class TGExtraManualReadController: NSObject {
                       }), let payload = ManualReadPolicy.payload(scope: target, profile: profile, ownPeerKey: ownKey) else {
                     state.cancel(); failure("MANUAL_READ_LOOKUP_ERROR"); return
                 }
-                TGExtraManualReadTransport.send(payload, context: transportContext, datacenterId: datacenter) { [weak controller, weak state] error in
+                TGExtraFEManualReadTransport.send(payload, context: transportContext, datacenterId: datacenter) { [weak controller, weak state] error in
                     guard let controller, let state, state.operation == operation else { return }
                     state.busy = false
                     state.item.isEnabled = true
-                    let message = error ?? TGExtraManualReadTransport.text("MANUAL_READ_DONE")
-                    UserDefaults.standard.set(message, forKey: "TGExtraManualReadStatus")
-                    NSLog("[TGExtra Manual Read] %@", message)
+                    let message = error ?? TGExtraFEManualReadTransport.text("MANUAL_READ_DONE")
+                    UserDefaults.standard.set(message, forKey: "TGExtraFEManualReadStatus")
+                    NSLog("[TGExtraFE Manual Read] %@", message)
                     guard scope(controller) == target else { return }
                     if let error {
-                        let alert = UIAlertController(title: TGExtraManualReadTransport.text("MANUAL_READ_TITLE"), message: error, preferredStyle: .alert)
-                        alert.addAction(UIAlertAction(title: TGExtraManualReadTransport.text("OK"), style: .default))
+                        let alert = UIAlertController(title: TGExtraFEManualReadTransport.text("MANUAL_READ_TITLE"), message: error, preferredStyle: .alert)
+                        alert.addAction(UIAlertAction(title: TGExtraFEManualReadTransport.text("OK"), style: .default))
                         if controller.presentedViewController == nil { controller.present(alert, animated: true) }
                     } else {
                         state.item.image = UIImage(systemName: "checkmark.circle")

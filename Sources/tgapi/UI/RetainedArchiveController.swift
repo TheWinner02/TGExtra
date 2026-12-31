@@ -19,8 +19,8 @@ private func archiveMetadata(_ message: RetainedArchiveMessage, strings: [String
     return parts.joined(separator: " · ")
 }
 
-@objc(TGExtraRetainedArchiveController)
-final class TGExtraRetainedArchiveController: UITableViewController {
+@objc(TGExtraFERetainedArchiveController)
+final class TGExtraFERetainedArchiveController: UITableViewController {
     private weak var sourceUI: UIViewController?
     private var strings: [String: String] = [:]
     private var chats: [RetainedArchiveChat] = []
@@ -33,7 +33,7 @@ final class TGExtraRetainedArchiveController: UITableViewController {
 
     @objc(presentFromUI:strings:)
     static func present(from ui: UIViewController, strings: [String: String]) {
-        let controller = TGExtraRetainedArchiveController(style: .insetGrouped)
+        let controller = TGExtraFERetainedArchiveController(style: .insetGrouped)
         controller.sourceUI = ui
         controller.strings = strings
         ui.present(UINavigationController(rootViewController: controller), animated: true)
@@ -89,7 +89,7 @@ final class TGExtraRetainedArchiveController: UITableViewController {
             applyFilter()
             return
         }
-        request = TGExtraDeletedMessageCleaner.loadArchive(ui) { [weak self] result, error in
+        request = TGExtraFEDeletedMessageCleaner.loadArchive(ui) { [weak self] result, error in
             guard let self else { return }
             self.loading = false
             self.navigationItem.rightBarButtonItem?.isEnabled = true
@@ -232,7 +232,7 @@ private final class RetainedArchiveMessagesController: UITableViewController {
             self.cleaning = true
             self.updateCleanupButton()
             let notify = self.onChanged
-            TGExtraDeletedMessageCleaner.clearChat(ui, scope: scope) { [weak self] removed, remaining, error in
+            TGExtraFEDeletedMessageCleaner.clearChat(ui, scope: scope) { [weak self] removed, remaining, error in
                 notify()
                 guard let self else { return }
                 var result = String(format: self.strings["cleanResult"] ?? "%ld messages removed locally.", removed)
@@ -253,7 +253,7 @@ private final class RetainedArchiveMessagesController: UITableViewController {
     private func reloadChat(_ ui: UIViewController, completion: @escaping () -> Void) {
         request?.cancel()
         let key = fullChat.key
-        request = TGExtraDeletedMessageCleaner.loadArchive(ui) { [weak self] chats, error in
+        request = TGExtraFEDeletedMessageCleaner.loadArchive(ui) { [weak self] chats, error in
             guard let self else { return }
             self.cleaning = false
             self.fullChat = chats?.first { $0.key == key } ?? RetainedArchiveChat(key: key, title: self.fullChat.title, messages: [])

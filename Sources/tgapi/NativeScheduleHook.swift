@@ -10,7 +10,7 @@ import tgapiC
 
 private let enqueueMessagesSymbol = "$s12TelegramCore15enqueueMessages7account6peerId8messages14SwiftSignalKit0J0CySay7Postbox07MessageG0VSgGAF7NoErrorOGAA7AccountC_AI04PeerG0VSayAA07EnqueueM0OGtF"
 private let automaticScheduleDidEnqueueNotification = Notification.Name(
-    "TGExtraAutomaticScheduleDidEnqueue"
+    "TGExtraFEAutomaticScheduleDidEnqueue"
 )
 
 private typealias EnqueueMessagesFunction = @convention(thin) (
@@ -42,15 +42,15 @@ private final class RejectedNativeSend: Disposable {
 }
 
 private func rejectNativeSend(_ diagnostic: String) -> Signal<[MessageId?], NoError> {
-    UserDefaults.standard.set(diagnostic, forKey: "TGExtraAutomaticScheduleStatus")
-    NSLog("[TGExtra Native Send] %@", diagnostic)
+    UserDefaults.standard.set(diagnostic, forKey: "TGExtraFEAutomaticScheduleStatus")
+    NSLog("[TGExtraFE Native Send] %@", diagnostic)
     DispatchQueue.main.async {
         guard let controller = nativeAllVisibleControllers().last(where: {
             String(reflecting: type(of: $0)).contains("ChatController")
         }), controller.presentedViewController == nil else { return }
-        let alert = UIAlertController(title: TGExtraManualReadTransport.text("AUTOMATIC_SCHEDULE_TITLE"),
-            message: TGExtraManualReadTransport.text("SCHEDULE_STATUS_UNAVAILABLE"), preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: TGExtraManualReadTransport.text("OK"), style: .default))
+        let alert = UIAlertController(title: TGExtraFEManualReadTransport.text("AUTOMATIC_SCHEDULE_TITLE"),
+            message: TGExtraFEManualReadTransport.text("SCHEDULE_STATUS_UNAVAILABLE"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: TGExtraFEManualReadTransport.text("OK"), style: .default))
         controller.present(alert, animated: true)
     }
     // Do not enqueue an empty batch or synthesize success: either can make the
@@ -249,9 +249,9 @@ final class RetainedArchiveLoad {
     deinit { disposables.forEach { $0.dispose() } }
 }
 
-@objc(TGExtraDeletedMessageCleaner)
-class TGExtraDeletedMessageCleaner: NSObject {
-    private static let recordsKey = "TGExtraRetainedMessageRecords"
+@objc(TGExtraFEDeletedMessageCleaner)
+class TGExtraFEDeletedMessageCleaner: NSObject {
+    private static let recordsKey = "TGExtraFERetainedMessageRecords"
     private static var clearing = false
     private static var cleanupDisposable: Disposable?
     private static var uiAccountKey: UInt8 = 0
@@ -356,13 +356,13 @@ class TGExtraDeletedMessageCleaner: NSObject {
     @objc(statusForUI:)
     static func statusForUI(_ ui: UIViewController) -> String {
         guard let path = objc_getAssociatedObject(ui, &uiAccountKey) as? String else {
-            return TGExtraManualReadTransport.text("RETAINED_ARCHIVE_ACCOUNT")
+            return TGExtraFEManualReadTransport.text("RETAINED_ARCHIVE_ACCOUNT")
         }
         let records = UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? []
         let count = records.filter { ($0["account"] as? String) == path }.count
         let observed = (observedIds[path] ?? [:]).count
-        if let detail = readStatus[path] { NSLog("[TGExtra Retained Messages] %@", detail) }
-        return String(format: TGExtraManualReadTransport.text("RETAINED_STATUS"), count, observed)
+        if let detail = readStatus[path] { NSLog("[TGExtraFE Retained Messages] %@", detail) }
+        return String(format: TGExtraFEManualReadTransport.text("RETAINED_STATUS"), count, observed)
     }
 
     @objc(cancelAccountAvatarForUI:)
@@ -379,11 +379,11 @@ class TGExtraDeletedMessageCleaner: NSObject {
         // Diagnostics contain counts and failure stages only: no account IDs,
         // photo resource IDs, paths, or message contents.
         func finish(_ image: UIImage?, _ status: String) {
-            NSLog("[TGExtra Avatar] %@", status)
+            NSLog("[TGExtraFE Avatar] %@", status)
             completion(image, status)
         }
         guard let path = objc_getAssociatedObject(ui, &uiAccountKey) as? String else {
-            finish(nil, "Fallback: account del menu non identificato. Apri una chat e riapri TGExtra."); return
+            finish(nil, "Fallback: account del menu non identificato. Apri una chat e riapri TGExtraFE."); return
         }
         guard let account = retainedMessageAccounts().first(where: { $0.2 == path }) else {
             finish(nil, "Fallback: account associato non presente nel registro nativo."); return
@@ -660,7 +660,7 @@ class TGExtraDeletedMessageCleaner: NSObject {
                 // Older/unknown records remain in the existing cache; do not
                 // guess an account for a destructive operation.
                 UserDefaults.standard.set("Eliminazione intercettata: account della connessione non trovato",
-                    forKey: "TGExtraRetainedMessageStatus")
+                    forKey: "TGExtraFERetainedMessageStatus")
                 return
             }
             var records = UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? []
@@ -676,7 +676,7 @@ class TGExtraDeletedMessageCleaner: NSObject {
             storeRecords(records)
             enrichRecords(path: account.2)
             UserDefaults.standard.set("Eliminazione registrata: \(ids.count) messaggi associati all'account",
-                forKey: "TGExtraRetainedMessageStatus")
+                forKey: "TGExtraFERetainedMessageStatus")
         }
     }
 
@@ -693,10 +693,10 @@ class TGExtraDeletedMessageCleaner: NSObject {
     private static func clear(_ ui: UIViewController, scope: RetainedChatCleanupScope?,
                               completion: @escaping (Int, Int, String?) -> Void) {
         precondition(Thread.isMainThread)
-        guard !clearing else { completion(0, 0, TGExtraManualReadTransport.text("CLEANUP_BUSY")); return }
+        guard !clearing else { completion(0, 0, TGExtraFEManualReadTransport.text("CLEANUP_BUSY")); return }
         guard let path = objc_getAssociatedObject(ui, &uiAccountKey) as? String,
               let account = retainedMessageAccounts().first(where: { $0.2 == path }) else {
-            completion(0, 0, TGExtraManualReadTransport.text("CLEANUP_ACCOUNT_REQUIRED")); return
+            completion(0, 0, TGExtraFEManualReadTransport.text("CLEANUP_ACCOUNT_REQUIRED")); return
         }
         enrichRecords(path: path)
         let allRecords = UserDefaults.standard.array(forKey: recordsKey) as? [[String: Any]] ?? []
@@ -704,13 +704,13 @@ class TGExtraDeletedMessageCleaner: NSObject {
             if let scope { return scope.selects(record, account: account.2) }
             return record["account"] as? String == account.2
         }
-        let legacyIds = UserDefaults.standard.array(forKey: "TGExtraDeletedMessageIds") as? [NSNumber] ?? []
+        let legacyIds = UserDefaults.standard.array(forKey: "TGExtraFEDeletedMessageIds") as? [NSNumber] ?? []
         let knownIds = Set(allRecords.compactMap { ($0["id"] as? NSNumber)?.int32Value })
         let unresolved = scope == nil ? legacyIds.filter { !knownIds.contains($0.int32Value) }.count : 0
         guard !records.isEmpty else {
             if scope != nil { completion(0, 0, nil); return }
-            let status = UserDefaults.standard.string(forKey: "TGExtraRetainedMessageStatus")
-            let error = status?.contains("non trovato") == true ? TGExtraManualReadTransport.text("CLEANUP_ACCOUNT_REQUIRED") : nil
+            let status = UserDefaults.standard.string(forKey: "TGExtraFERetainedMessageStatus")
+            let error = status?.contains("non trovato") == true ? TGExtraFEManualReadTransport.text("CLEANUP_ACCOUNT_REQUIRED") : nil
             completion(0, unresolved, error)
             return
         }
@@ -761,9 +761,9 @@ class TGExtraDeletedMessageCleaner: NSObject {
                 TLParser.forgetDeletedMessageIds(clearedIds.map { NSNumber(value: $0) })
                 clearing = false
                 let notFound = records.count - tokens.count
-                NSLog("[TGExtra Cleanup] %@", diagnostic)
+                NSLog("[TGExtraFE Cleanup] %@", diagnostic)
                 let error = notFound > 0
-                    ? String(format: TGExtraManualReadTransport.text("CLEANUP_UNRESOLVED"), tokens.count, notFound)
+                    ? String(format: TGExtraFEManualReadTransport.text("CLEANUP_UNRESOLVED"), tokens.count, notFound)
                     : nil
                 cleanupDisposable = nil
                 completion(tokens.count, scope == nil ? unresolved : notFound, error)
@@ -1026,14 +1026,14 @@ private func nativeEnqueueMessagesHook(_ account: Account,
                                        _ peerId: PeerId,
                                        _ messages: [EnqueueMessage]) -> Signal<[MessageId?], NoError> {
     guard let original = originalEnqueueMessages else {
-        fatalError("TGExtra native scheduler original function is unavailable")
+        fatalError("TGExtraFE native scheduler original function is unavailable")
     }
     DispatchQueue.main.async { registerRetainedAccount(account) }
     let automaticScheduleEnabled = UserDefaults.standard.bool(
-        forKey: "TGExtraAutomaticSchedule"
+        forKey: "TGExtraFEAutomaticSchedule"
     )
     let defaultSilentEnabled = UserDefaults.standard.bool(
-        forKey: "TGExtraDefaultSilentMessages"
+        forKey: "TGExtraFEDefaultSilentMessages"
     )
     guard !messages.isEmpty,
           automaticScheduleEnabled || defaultSilentEnabled else {
@@ -1085,7 +1085,7 @@ private func nativeEnqueueMessagesHook(_ account: Account,
     }
     UserDefaults.standard.set(
         "Programmazione nativa: \(messages.count) messaggi, ritardo \(plan.delay)s, data \(scheduleTime)",
-        forKey: "TGExtraAutomaticScheduleStatus"
+        forKey: "TGExtraFEAutomaticScheduleStatus"
     )
     let signal = original(account, peerId, transformedMessages)
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
@@ -1094,7 +1094,7 @@ private func nativeEnqueueMessagesHook(_ account: Account,
         )
         UserDefaults.standard.set(
             cleanupResult.status,
-            forKey: "TGExtraAutomaticScheduleStatus"
+            forKey: "TGExtraFEAutomaticScheduleStatus"
         )
         NotificationCenter.default.post(
             name: automaticScheduleDidEnqueueNotification,
@@ -1104,12 +1104,12 @@ private func nativeEnqueueMessagesHook(_ account: Account,
     return signal
 }
 
-@_cdecl("TGExtraInstallNativeScheduleHook")
-public func TGExtraInstallNativeScheduleHook() {
+@_cdecl("TGExtraFEInstallNativeScheduleHook")
+public func TGExtraFEInstallNativeScheduleHook() {
     guard originalEnqueueMessages == nil else { return }
-    guard TGExtraResolveEnqueueMessageMetadata() != nil else {
+    guard TGExtraFEResolveEnqueueMessageMetadata() != nil else {
         UserDefaults.standard.set("Metadata EnqueueMessage non disponibili",
-                                  forKey: "TGExtraAutomaticScheduleStatus")
+                                  forKey: "TGExtraFEAutomaticScheduleStatus")
         return
     }
 
@@ -1125,30 +1125,30 @@ public func TGExtraInstallNativeScheduleHook() {
         originalEnqueueMessages = unsafeBitCast(originalPointer, to: EnqueueMessagesFunction.self)
     }
     let rebound = enqueueMessagesSymbol.withCString { symbolName in
-        TGExtraRebindSymbol(symbolName, replacementPointer, &originalPointer)
+        TGExtraFERebindSymbol(symbolName, replacementPointer, &originalPointer)
     }
     var interposed: Int32 = 0
     if rebound == 0, let originalPointer {
-        interposed = TGExtraDynamicInterpose(originalPointer, replacementPointer)
+        interposed = TGExtraFEDynamicInterpose(originalPointer, replacementPointer)
     }
     if (rebound > 0 || interposed > 0), let originalPointer {
         originalEnqueueMessages = unsafeBitCast(originalPointer, to: EnqueueMessagesFunction.self)
         let hookMode = rebound > 0 ? "binding" : "interpose"
         UserDefaults.standard.set(
             "Hook nativo attivo (\(hookMode)); in attesa del prossimo invio",
-            forKey: "TGExtraAutomaticScheduleStatus"
+            forKey: "TGExtraFEAutomaticScheduleStatus"
         )
     } else if originalPointer != nil {
         originalEnqueueMessages = nil
         UserDefaults.standard.set(
             "Simbolo TelegramCore trovato, ma nessun metodo di hook compatibile",
-            forKey: "TGExtraAutomaticScheduleStatus"
+            forKey: "TGExtraFEAutomaticScheduleStatus"
         )
     } else {
         originalEnqueueMessages = nil
         UserDefaults.standard.set(
             "Simbolo enqueueMessages assente: ABI TelegramCore differente",
-            forKey: "TGExtraAutomaticScheduleStatus"
+            forKey: "TGExtraFEAutomaticScheduleStatus"
         )
     }
 }

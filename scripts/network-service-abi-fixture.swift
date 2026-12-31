@@ -80,23 +80,23 @@ private final class ForwardingService: NetworkEngineRequestService {
     let target: any NetworkEngineRequestService = Service()
     func add(_ request: NetworkEngineRequest) -> Disposable { target.add(request) }
 }
-@_silgen_name("TGExtraFixtureNetworkService")
+@_silgen_name("TGExtraFEFixtureNetworkService")
 public func fixtureNetworkService() -> AnyObject { ForwardingService() }
-@_silgen_name("TGExtraFixtureNetworkRequest")
+@_silgen_name("TGExtraFEFixtureNetworkRequest")
 public func fixtureNetworkRequest(_ data: Data, _ reply: @escaping (Data) -> Void) -> AnyObject {
     NetworkEngineRequest(data, reply)
 }
-@_silgen_name("TGExtraFixtureAddNetworkRequest")
+@_silgen_name("TGExtraFEFixtureAddNetworkRequest")
 public func fixtureAddNetworkRequest(_ service: AnyObject, _ request: NetworkEngineRequest) -> Disposable {
     (service as! NetworkEngineRequestService).add(request)
 }
-@_silgen_name("TGExtraFixtureForwardedNetworkRequests")
+@_silgen_name("TGExtraFEFixtureForwardedNetworkRequests")
 public func fixtureForwardedNetworkRequests() -> Int { forwarded }
-@_silgen_name("TGExtraFixtureLastNetworkPayload")
+@_silgen_name("TGExtraFEFixtureLastNetworkPayload")
 public func fixtureLastNetworkPayload() -> Data { lastPayload }
-@_silgen_name("TGExtraFixtureNativeCompletions")
+@_silgen_name("TGExtraFEFixtureNativeCompletions")
 public func fixtureNativeCompletions() -> Int { nativeCompletions }
-@_silgen_name("TGExtraFixtureAllowsLocalCompletion")
+@_silgen_name("TGExtraFEFixtureAllowsLocalCompletion")
 public func fixtureAllowsLocalCompletion() -> Bool {
 #if NETWORK_INFO_WRONG_TYPE || NETWORK_INFO_EXTRA_FIELD
     return false

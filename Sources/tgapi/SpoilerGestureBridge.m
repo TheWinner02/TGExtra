@@ -6,15 +6,15 @@
 
 // A local recognizer supplies a valid location to the dust node's ObjC action.
 // No touches are dispatched to the chat, gallery, download or paywall buttons.
-@interface TGExtraSpoilerRevealGesture : UITapGestureRecognizer
+@interface TGExtraFESpoilerRevealGesture : UITapGestureRecognizer
 @end
-@implementation TGExtraSpoilerRevealGesture
+@implementation TGExtraFESpoilerRevealGesture
 - (CGPoint)locationInView:(UIView *)view {
     return CGPointMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds));
 }
 @end
 
-@implementation TGExtraSpoilerGestureBridge
+@implementation TGExtraFESpoilerGestureBridge
 + (BOOL)hasNoImage:(NSObject *)node {
     Class imageNode = NSClassFromString(@"ASImageNode");
     SEL getter = NSSelectorFromString(@"image");
@@ -34,7 +34,7 @@
     method_getReturnType(method, returnType, sizeof(returnType));
     method_getArgumentType(method, 2, argumentType, sizeof(argumentType));
     if (strcmp(returnType, @encode(void)) != 0 || argumentType[0] != '@') return NO;
-    ((void (*)(id, SEL, id))objc_msgSend)(dust, action, [TGExtraSpoilerRevealGesture new]);
+    ((void (*)(id, SEL, id))objc_msgSend)(dust, action, [TGExtraFESpoilerRevealGesture new]);
     return YES;
 }
 @end

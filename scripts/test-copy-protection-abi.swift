@@ -8,8 +8,8 @@ import tgapiC
         let preference = "disableForwardRestriction"
         UserDefaults.standard.removeObject(forKey: preference)
         defer { UserDefaults.standard.removeObject(forKey: preference) }
-        precondition(TGExtraInstallNativeCopyProtectionHooks() == 3, "All three native checks must be hooked")
-        precondition(TGExtraUsesNativeCopyProtection() != 0)
+        precondition(TGExtraFEInstallNativeCopyProtectionHooks() == 3, "All three native checks must be hooked")
+        precondition(TGExtraFEUsesNativeCopyProtection() != 0)
         let protected = FixturePeer(true)
         let ordinary = FixturePeer(false)
         let privateMessage = Message(true)

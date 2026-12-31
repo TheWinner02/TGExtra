@@ -14,15 +14,15 @@ struct AdvertisementFilterTests {
         let ordinary = TestMessage(text: "Inserzione: acquista su Amazon. AdMessageAttribute", attributes: [OrdinaryAttribute()])
         let ad = TestMessage(text: "Un annuncio", attributes: [AdMessageAttribute()])
         let node = InheritedNode(TestItem(content: .message(message: ordinary)))
-        precondition(!TGExtraAdFilter.nodeIsAdvertisement(node), "Do not filter text or links")
+        precondition(!TGExtraFEAdFilter.nodeIsAdvertisement(node), "Do not filter text or links")
         node.item = TestItem(content: .message(message: ad))
-        precondition(TGExtraAdFilter.nodeIsAdvertisement(node), "Detect explicit ad attribute through superclass/optional/enum")
+        precondition(TGExtraFEAdFilter.nodeIsAdvertisement(node), "Detect explicit ad attribute through superclass/optional/enum")
         node.item = TestItem(content: .group(messages: [ordinary, ad]))
-        precondition(TGExtraAdFilter.nodeIsAdvertisement(node), "Detect grouped advertisements")
+        precondition(TGExtraFEAdFilter.nodeIsAdvertisement(node), "Detect grouped advertisements")
         node.item = TestItem(content: .message(message: ordinary))
-        precondition(!TGExtraAdFilter.nodeIsAdvertisement(node), "Reused ordinary cell must not stay classified as an ad")
+        precondition(!TGExtraFEAdFilter.nodeIsAdvertisement(node), "Reused ordinary cell must not stay classified as an ad")
         node.item = nil
-        precondition(!TGExtraAdFilter.nodeIsAdvertisement(node), "Empty cell must not be hidden")
+        precondition(!TGExtraFEAdFilter.nodeIsAdvertisement(node), "Empty cell must not be hidden")
         print("Advertisement filter: 5 tests passed")
     }
 }

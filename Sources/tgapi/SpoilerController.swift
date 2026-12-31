@@ -9,9 +9,9 @@ private final class SpoilerNodeState: NSObject {
     var scheduled = false
 }
 
-@objc(TGExtraSpoilerController)
-final class TGExtraSpoilerController: NSObject {
-    private static let preference = "TGExtraRevealSpoilers"
+@objc(TGExtraFESpoilerController)
+final class TGExtraFESpoilerController: NSObject {
+    private static let preference = "TGExtraFERevealSpoilers"
     private static var stateKey: UInt8 = 0
     private static let nodes = NSHashTable<NSObject>.weakObjects()
 
@@ -37,11 +37,11 @@ final class TGExtraSpoilerController: NSObject {
                   SpoilerPolicy.canRevealMedia(message),
                   let overlay = SpoilerPolicy.stored("extendedMediaOverlayNode", in: node),
                   let icon = SpoilerPolicy.stored("iconNode", in: overlay) as? NSObject,
-                  TGExtraSpoilerGestureBridge.hasNoImage(icon),
+                  TGExtraFESpoilerGestureBridge.hasNoImage(icon),
                   let dust = SpoilerPolicy.stored("dustNode", in: overlay) as? NSObject,
                   SpoilerPolicy.stored("revealOnTap", in: dust) as? Bool == true,
                   SpoilerPolicy.stored("isRevealed", in: dust) as? Bool == false else { return }
-            _ = TGExtraSpoilerGestureBridge.revealDust(dust)
+            _ = TGExtraFESpoilerGestureBridge.revealDust(dust)
         }
     }
 

@@ -25,7 +25,7 @@ Riferimenti: [manuale ldid](https://github.com/ProcursusTeam/ldid/blob/master/do
 
 ## Confronto degli artifact Actions ricevuti
 
-Esaminati `injected-artifacts/app.swiftgram.ios-13.5-TGExtra-2.0.ipa` e `patched-artifacts/app.swiftgram.ios-13.5-TGExtra-2.0.ipa`. Hash e dettagli sono in [swiftgram-13.5-push-stages.json](swiftgram-13.5-push-stages.json).
+Esaminati `injected-artifacts/app.swiftgram.ios-13.5-TGExtraFE-2.0.ipa` e `patched-artifacts/app.swiftgram.ios-13.5-TGExtraFE-2.0.ipa`. Hash e dettagli sono in [swiftgram-13.5-push-stages.json](swiftgram-13.5-push-stages.json).
 
 | Controllo | Originale | Injected | Patched |
 | --- | --- | --- | --- |
@@ -56,9 +56,9 @@ Questi sono indizi di una possibile interferenza, non la dimostrazione di quale 
 
 Riferimenti: [SideloadFix esaminato](https://github.com/TheWinner02/SideloadFix/blob/4a4572573fdbfc01c091f7b9bb3b1a5c34807101/Tweak/SideloadFix.x), [zxPluginsInject esaminato](https://github.com/asdfzxcvbn/zxPluginsInject/blob/d849cd510f9a925d692941b8d43c5efe1ca56649/src/SideloadFix.xm), [NSEFix](https://github.com/TheWinner02/NSEFix).
 
-## TGExtra e Ksign
+## TGExtraFE e Ksign
 
-Nei sorgenti compilati di TGExtra esaminati non emergono hook espliciti di registerForRemoteNotifications, dei relativi callback o di UNUserNotificationCenter. NetworkPolicy blocca RPC specifiche di privacy/annunci; le richieste non riconosciute passano. Questo riduce il sospetto di un blocco intenzionale delle push, ma non esclude interferenze indirette a runtime.
+Nei sorgenti compilati di TGExtraFE esaminati non emergono hook espliciti di registerForRemoteNotifications, dei relativi callback o di UNUserNotificationCenter. NetworkPolicy blocca RPC specifiche di privacy/annunci; le richieste non riconosciute passano. Questo riduce il sospetto di un blocco intenzionale delle push, ma non esclude interferenze indirette a runtime.
 
 Ksign e configurabile: il sorgente esaminato espone Bundle ID personalizzato, file entitlements, opzioni sui file e sulle estensioni. Non conosciamo versione, opzioni effettive e profilo dell'installazione dell'utente. Il solo nome Ksign non permette di stabilire quali autorizzazioni arrivino nell'app installata.
 

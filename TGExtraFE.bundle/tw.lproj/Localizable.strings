@@ -8,7 +8,7 @@
 "RECENT_RPC" = "最近的 RPC";
 "RETAINED_STATUS" = "目前帳號：已登錄 %ld 則訊息；從聊天室中讀取了 %ld 個完整訊息 ID。";
 
-/* TGExtra features and shared interface */
+/* TGExtraFE features and shared interface */
 "ANTI_REVOKE_TITLE" = "保留已刪除的訊息";
 "ANTI_REVOKE_SUBTITLE" = "傳送者刪除訊息後，仍讓訊息保持可見。";
 "CLEAR_RETAINED_MESSAGES_TITLE" = "清除保留的已刪除訊息";
@@ -34,7 +34,7 @@
 "RETAINED_ARCHIVE_SUBTITLE" = "依聊天室瀏覽此帳號保留的訊息。";
 "RETAINED_ARCHIVE_EMPTY" = "此帳號沒有已登錄的保留訊息。";
 "RETAINED_ARCHIVE_LOADING" = "正在讀取本機訊息…";
-"RETAINED_ARCHIVE_ACCOUNT" = "請先開啟要查看的帳號中的聊天室，再重新開啟 TGExtra。";
+"RETAINED_ARCHIVE_ACCOUNT" = "請先開啟要查看的帳號中的聊天室，再重新開啟 TGExtraFE。";
 "RETAINED_ARCHIVE_UNKNOWN" = "未識別的聊天室";
 "RETAINED_ARCHIVE_CHAT" = "聊天室";
 "RETAINED_ARCHIVE_TOPIC" = "話題";
@@ -210,5 +210,5 @@
 "MENU_INTERFACE_SUBTITLE" = "廣告與限時動態顯示設定。";
 "MENU_TOOLS_TITLE" = "App 與工具";
 "MENU_TOOLS_SUBTITLE" = "通話確認、檔案選擇、位置和語言。";
-"MENU_ABOUT_SUBTITLE" = "開發者及 TGExtra 相關說明。";
+"MENU_ABOUT_SUBTITLE" = "開發者及 TGExtraFE 相關說明。";
 "MENU_ACTIVITY_HEADER" = "狀態與活動";

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-fixture="$(mktemp -d "${TMPDIR:-/tmp}/tgextra-network-abi.XXXXXX")"
+fixture="$(mktemp -d "${TMPDIR:-/tmp}/tgextrafe-network-abi.XXXXXX")"
 mkdir -p "$fixture/native" "$fixture/stub"
 swiftc -module-name SwiftSignalKit -emit-library -emit-module scripts/disposable-abi-fixture.swift -emit-module-path "$fixture/native/SwiftSignalKit.swiftmodule" -o "$fixture/native/libSwiftSignalKit.dylib"
 target="$(uname -m)-apple-macosx14.0"

@@ -38,7 +38,7 @@ jobs:
 
       - name: Set up IPA tools
         run: |
-          tools="$RUNNER_TEMP/tgextra-ipa-tools"
+          tools="$RUNNER_TEMP/tgextrafe-ipa-tools"
           mkdir -p "$tools"
           cc -I insert-dylib-src/insert_dylib/include insert-dylib-src/insert_dylib/main.c -o "$tools/insert_dylib"
           bash scripts/install-linux-ldid.sh "$tools/ldid"
