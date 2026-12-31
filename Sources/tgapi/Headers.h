@@ -52,6 +52,9 @@ extern "C" {
 #endif
 void TGExtraFERefreshStoryVisibility(void);
 void TGExtraFEPreparePreferences(void);
+NSArray<UIBarButtonItem *> *TGExtraFESettingsMenuItems(UINavigationItem *navigationItem, NSArray<UIBarButtonItem *> *items);
+UIBarButtonItem *TGExtraFESettingsLeadingItem(UINavigationItem *navigationItem, UIBarButtonItem *item);
+void TGExtraFERefreshSettingsTrailingItems(UINavigationItem *navigationItem);
 #ifdef __cplusplus
 }
 #endif

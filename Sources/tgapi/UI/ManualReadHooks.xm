@@ -21,23 +21,51 @@ static BOOL TGExtraFEIsChatController(UIViewController *controller) {
 }
 %end
 
-// Stage only managed chat items. The Swift coordinator coalesces native
-// clear/set sequences and bypasses this hook while applying the final list.
+// Chat items are coalesced by the Swift coordinator. Settings items are
+// merged before the native bar receives the new list.
 %hook UINavigationItem
+- (void)setLeftBarButtonItem:(UIBarButtonItem *)item {
+    UIBarButtonItem *leading = TGExtraFESettingsLeadingItem(self, item);
+    if (leading != item && leading == self.leftBarButtonItem) return;
+    %orig(leading);
+    if (leading != item) TGExtraFERefreshSettingsTrailingItems(self);
+}
+- (void)setLeftBarButtonItem:(UIBarButtonItem *)item animated:(BOOL)animated {
+    UIBarButtonItem *leading = TGExtraFESettingsLeadingItem(self, item);
+    if (leading != item && leading == self.leftBarButtonItem) return;
+    %orig(leading, animated);
+    if (leading != item) TGExtraFERefreshSettingsTrailingItems(self);
+}
 - (void)setRightBarButtonItem:(UIBarButtonItem *)item {
-    if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:item ? @[item] : @[]]) return;
+    NSArray<UIBarButtonItem *> *items = item ? @[item] : @[];
+    if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:items]) return;
+    NSArray<UIBarButtonItem *> *merged = TGExtraFESettingsMenuItems(self, items);
+    if (merged != items) {
+        if (![merged isEqualToArray:self.rightBarButtonItems]) [self setRightBarButtonItems:merged animated:NO];
+        return;
+    }
     %orig;
 }
 - (void)setRightBarButtonItem:(UIBarButtonItem *)item animated:(BOOL)animated {
-    if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:item ? @[item] : @[]]) return;
+    NSArray<UIBarButtonItem *> *items = item ? @[item] : @[];
+    if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:items]) return;
+    NSArray<UIBarButtonItem *> *merged = TGExtraFESettingsMenuItems(self, items);
+    if (merged != items) {
+        if (![merged isEqualToArray:self.rightBarButtonItems]) [self setRightBarButtonItems:merged animated:animated];
+        return;
+    }
     %orig;
 }
 - (void)setRightBarButtonItems:(NSArray<UIBarButtonItem *> *)items {
     if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:items ?: @[]]) return;
-    %orig;
+    NSArray<UIBarButtonItem *> *merged = TGExtraFESettingsMenuItems(self, items);
+    if (merged != items && [merged isEqualToArray:self.rightBarButtonItems]) return;
+    %orig(merged);
 }
 - (void)setRightBarButtonItems:(NSArray<UIBarButtonItem *> *)items animated:(BOOL)animated {
     if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:items ?: @[]]) return;
-    %orig;
+    NSArray<UIBarButtonItem *> *merged = TGExtraFESettingsMenuItems(self, items);
+    if (merged != items && [merged isEqualToArray:self.rightBarButtonItems]) return;
+    %orig(merged, animated);
 }
 %end
