@@ -549,25 +549,8 @@ static void TGExtraFEFinishAutomaticScheduleUI(void) {
 
 static char TGExtraFESettingsMenuButtonKey;
 
-@interface TGExtraFEHostNodeStyle : NSObject
-@property (nonatomic) CGSize preferredSize;
-@end
-
-@interface ASDisplayNode (TGExtraFESettingsLeadingItemHost)
-- (instancetype)initWithViewBlock:(UIView *(^)(void))viewBlock;
-- (TGExtraFEHostNodeStyle *)style;
-@end
-
-@interface UIBarButtonItem (TGExtraFESettingsLeadingItemHost)
-- (instancetype)initWithCustomDisplayNode:(ASDisplayNode *)node;
-- (ASDisplayNode *)customDisplayNode;
-- (void)performActionOnTarget;
-@end
-
 @interface TGExtraFESettingsMenuButton : UIBarButtonItem
 @property (nonatomic, weak) UIViewController *settingsController;
-@property (nonatomic, strong) UIBarButtonItem *nativeLeadingItem;
-@property (nonatomic, strong) UIBarButtonItem *combinedLeadingItem;
 - (instancetype)initWithSettingsController:(UIViewController *)controller;
 - (void)openTGExtraFE;
 @end
@@ -589,62 +572,11 @@ static char TGExtraFESettingsMenuButtonKey;
 }
 @end
 
-UIBarButtonItem *TGExtraFESettingsLeadingItem(UINavigationItem *navigationItem, UIBarButtonItem *item) {
-    TGExtraFESettingsMenuButton *menu = objc_getAssociatedObject(navigationItem, &TGExtraFESettingsMenuButtonKey);
-    if (!menu || !item.image || item.style != UIBarButtonItemStylePlain ||
-        ![item respondsToSelector:@selector(performActionOnTarget)] ||
-        ![item respondsToSelector:@selector(customDisplayNode)] || item.customDisplayNode) return item;
-    if (menu.nativeLeadingItem == item && menu.combinedLeadingItem) return menu.combinedLeadingItem;
-    Class nodeClass = objc_getClass("ASDisplayNode");
-    if (![nodeClass instancesRespondToSelector:@selector(initWithViewBlock:)] ||
-        ![nodeClass instancesRespondToSelector:@selector(style)] ||
-        ![UIBarButtonItem instancesRespondToSelector:@selector(initWithCustomDisplayNode:)]) return item;
-
-    UIFont *font = [UIFont systemFontOfSize:15.0 weight:UIFontWeightMedium];
-    CGFloat menuWidth = ceil([menu.title sizeWithAttributes:@{NSFontAttributeName: font}].width) + 18.0;
-    __weak TGExtraFESettingsMenuButton *weakMenu = menu;
-    ASDisplayNode *node = [[nodeClass alloc] initWithViewBlock:^UIView *{
-        UIButton *qr = [UIButton buttonWithType:UIButtonTypeSystem];
-        [qr setImage:item.image forState:UIControlStateNormal];
-        qr.tintColor = item.tintColor ?: UIColor.labelColor;
-        qr.accessibilityLabel = item.accessibilityLabel;
-        qr.enabled = item.enabled;
-        [qr addAction:[UIAction actionWithHandler:^(__unused UIAction *action) {
-            [item performActionOnTarget];
-        }] forControlEvents:UIControlEventTouchUpInside];
-
-        UIButton *entry = [UIButton buttonWithType:UIButtonTypeSystem];
-        [entry setTitle:weakMenu.title forState:UIControlStateNormal];
-        [entry setTitleColor:UIColor.labelColor forState:UIControlStateNormal];
-        entry.titleLabel.font = font;
-        entry.accessibilityIdentifier = weakMenu.accessibilityIdentifier;
-        [entry addAction:[UIAction actionWithHandler:^(__unused UIAction *action) {
-            [weakMenu openTGExtraFE];
-        }] forControlEvents:UIControlEventTouchUpInside];
-
-        UIStackView *group = [[UIStackView alloc] initWithArrangedSubviews:@[qr, entry]];
-        group.axis = UILayoutConstraintAxisHorizontal;
-        group.alignment = UIStackViewAlignmentFill;
-        [qr.widthAnchor constraintEqualToConstant:44.0].active = YES;
-        [entry.widthAnchor constraintEqualToConstant:menuWidth].active = YES;
-        return group;
-    }];
-    TGExtraFEHostNodeStyle *style = node.style;
-    if (![style respondsToSelector:@selector(setPreferredSize:)]) return item;
-    style.preferredSize = CGSizeMake(44.0 + menuWidth, 44.0);
-    UIBarButtonItem *combined = [[UIBarButtonItem alloc] initWithCustomDisplayNode:node];
-    if (!combined) return item;
-    menu.nativeLeadingItem = item;
-    menu.combinedLeadingItem = combined;
-    return combined;
-}
-
 NSArray<UIBarButtonItem *> *TGExtraFESettingsMenuItems(UINavigationItem *navigationItem,
                                                      NSArray<UIBarButtonItem *> *items) {
     TGExtraFESettingsMenuButton *button = objc_getAssociatedObject(navigationItem, &TGExtraFESettingsMenuButtonKey);
     if (!button || items.count == 0) return items;
-    BOOL hasLeadingButton = button.combinedLeadingItem && navigationItem.leftBarButtonItem == button.combinedLeadingItem;
-    BOOL hideTrailingButton = hasLeadingButton;
+    BOOL hideTrailingButton = NO;
     for (UIBarButtonItem *item in items) {
         if (item.style == UIBarButtonItemStyleDone || [item.title isEqualToString:@"___done"]) {
             hideTrailingButton = YES;
@@ -660,7 +592,7 @@ NSArray<UIBarButtonItem *> *TGExtraFESettingsMenuItems(UINavigationItem *navigat
     return [items containsObject:button] ? items : [items arrayByAddingObject:button];
 }
 
-void TGExtraFERefreshSettingsTrailingItems(UINavigationItem *navigationItem) {
+static void TGExtraFERefreshSettingsTrailingItems(UINavigationItem *navigationItem) {
     NSArray<UIBarButtonItem *> *items = navigationItem.rightBarButtonItems;
     NSArray<UIBarButtonItem *> *merged = TGExtraFESettingsMenuItems(navigationItem, items);
     if (merged != items) [navigationItem setRightBarButtonItems:merged animated:NO];
@@ -673,9 +605,6 @@ static void TGExtraFEInstallSettingsMenuButton(UIViewController *controller) {
         button = [[TGExtraFESettingsMenuButton alloc] initWithSettingsController:controller];
         objc_setAssociatedObject(navigationItem, &TGExtraFESettingsMenuButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    UIBarButtonItem *nativeItem = navigationItem.leftBarButtonItem;
-    UIBarButtonItem *leading = TGExtraFESettingsLeadingItem(navigationItem, nativeItem);
-    if (leading != nativeItem) [navigationItem setLeftBarButtonItem:leading animated:NO];
     TGExtraFERefreshSettingsTrailingItems(navigationItem);
 }
 

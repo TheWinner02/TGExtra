@@ -24,18 +24,6 @@ static BOOL TGExtraFEIsChatController(UIViewController *controller) {
 // Chat items are coalesced by the Swift coordinator. Settings items are
 // merged before the native bar receives the new list.
 %hook UINavigationItem
-- (void)setLeftBarButtonItem:(UIBarButtonItem *)item {
-    UIBarButtonItem *leading = TGExtraFESettingsLeadingItem(self, item);
-    if (leading != item && leading == self.leftBarButtonItem) return;
-    %orig(leading);
-    if (leading != item) TGExtraFERefreshSettingsTrailingItems(self);
-}
-- (void)setLeftBarButtonItem:(UIBarButtonItem *)item animated:(BOOL)animated {
-    UIBarButtonItem *leading = TGExtraFESettingsLeadingItem(self, item);
-    if (leading != item && leading == self.leftBarButtonItem) return;
-    %orig(leading, animated);
-    if (leading != item) TGExtraFERefreshSettingsTrailingItems(self);
-}
 - (void)setRightBarButtonItem:(UIBarButtonItem *)item {
     NSArray<UIBarButtonItem *> *items = item ? @[item] : @[];
     if ([TGExtraFEManualReadController queueRightItemsForNavigationItem:self proposedItems:items]) return;
