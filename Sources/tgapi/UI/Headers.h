@@ -9,6 +9,10 @@
 @interface TGExtra : UIViewController <UITableViewDataSource, UITableViewDelegate>
 @end
 
+@interface TGExtraSettingsMenuContext : NSObject
++ (BOOL)isLegacySettingsController:(UIViewController *)controller;
+@end
+
 @interface TGLocalization : NSObject
 - (NSString *)get:(NSString *)queryString;
 - (id)initWithVersion:(int)a code:(id)b dict:(id)c isActive:(BOOL)d;

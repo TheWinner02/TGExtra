@@ -549,34 +549,40 @@ static void TGExtraFinishAutomaticScheduleUI(void) {
 
 static char TGExtraSettingsMenuButtonKey;
 
-%group TGExtraSwiftgramSettings
-%hook TGExtraSwiftgramSettingsScreen
+@interface TGExtraSettingsMenuButton : UIBarButtonItem
+@property (nonatomic, weak) UIViewController *settingsController;
+- (instancetype)initWithSettingsController:(UIViewController *)controller;
+@end
 
-%new
-- (void)tgextraOpenSettingsMenu {
-    TGExtraShowMenu(((UIViewController *)self).viewIfLoaded.window);
+@implementation TGExtraSettingsMenuButton
+- (instancetype)initWithSettingsController:(UIViewController *)controller {
+    self = [super initWithTitle:@"TGExtra" style:UIBarButtonItemStylePlain target:nil action:NULL];
+    if (self) {
+        self.settingsController = controller;
+        self.target = self;
+        self.action = @selector(openTGExtra);
+        self.accessibilityIdentifier = @"TGExtra.SettingsMenu";
+    }
+    return self;
 }
 
-- (void)viewDidLayoutSubviews {
-    %orig;
-    UIViewController *controller = (UIViewController *)self;
+- (void)openTGExtra {
+    TGExtraShowMenu(self.settingsController.viewIfLoaded.window);
+}
+@end
+
+static void TGExtraInstallSettingsMenuButton(UIViewController *controller) {
     if (!controller.viewIfLoaded.window) return;
 
     UINavigationItem *navigationItem = controller.navigationItem;
-    NSArray<UIBarButtonItem *> *items = navigationItem.rightBarButtonItems;
-    if (items.count == 0) return;
+    NSArray<UIBarButtonItem *> *items = navigationItem.rightBarButtonItems ?: @[];
     for (UIBarButtonItem *item in items) {
-        if (item.style == UIBarButtonItemStyleDone) return;
+        if (item.style == UIBarButtonItemStyleDone || [item.title isEqualToString:@"___done"]) return;
     }
 
     UIBarButtonItem *button = objc_getAssociatedObject(controller, &TGExtraSettingsMenuButtonKey);
     if (!button) {
-        button = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape.circle"]
-                                                style:UIBarButtonItemStylePlain
-                                               target:self
-                                               action:@selector(tgextraOpenSettingsMenu)];
-        button.accessibilityLabel = @"TGExtra";
-        button.accessibilityIdentifier = @"TGExtra.SettingsMenu";
+        button = [[TGExtraSettingsMenuButton alloc] initWithSettingsController:controller];
         objc_setAssociatedObject(controller, &TGExtraSettingsMenuButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (![items containsObject:button]) {
@@ -584,6 +590,36 @@ static char TGExtraSettingsMenuButtonKey;
     }
 }
 
+%group TGExtraSwiftgramSettings
+%hook TGExtraSwiftgramSettingsScreen
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    TGExtraInstallSettingsMenuButton((UIViewController *)self);
+}
+- (void)viewDidLayoutSubviews {
+    %orig;
+    if (objc_getAssociatedObject(self, &TGExtraSettingsMenuButtonKey)) {
+        TGExtraInstallSettingsMenuButton((UIViewController *)self);
+    }
+}
+%end
+%end
+
+%group TGExtraLegacySettings
+%hook TGExtraPeerInfoScreen
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    UIViewController *controller = (UIViewController *)self;
+    if ([TGExtraSettingsMenuContext isLegacySettingsController:controller]) {
+        TGExtraInstallSettingsMenuButton(controller);
+    }
+}
+- (void)viewDidLayoutSubviews {
+    %orig;
+    if (objc_getAssociatedObject(self, &TGExtraSettingsMenuButtonKey)) {
+        TGExtraInstallSettingsMenuButton((UIViewController *)self);
+    }
+}
 %end
 %end
 
@@ -614,6 +650,10 @@ static void hook() {
         Class settingsScreen = objc_getClass("_TtC13ProfileScreen14SettingsScreen");
         if (settingsScreen) {
             %init(TGExtraSwiftgramSettings, TGExtraSwiftgramSettingsScreen = settingsScreen);
+        }
+        Class legacySettingsScreen = objc_getClass("_TtC14PeerInfoScreen18PeerInfoScreenImpl");
+        if (legacySettingsScreen) {
+            %init(TGExtraLegacySettings, TGExtraPeerInfoScreen = legacySettingsScreen);
         }
 
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
