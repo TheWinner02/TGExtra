@@ -211,3 +211,16 @@
 "DISCLAIMER" = "Avvertenza";
 
 "AUTHOR_MESSAGE" = "Questa modifica per Telegram è solo per uso personale ed educativo. Non siamo in alcun modo affiliati con Telegram. Tutti i marchi, incluso il nome e il logo di Telegram, appartengono ai rispettivi proprietari. Non usare questo tweak per infrangere le regole, fare i furbi o violare i termini di Telegram — non siamo responsabili se qualcosa va storto. Usalo a tuo rischio e pericolo. \n\nInoltre… se ti piace, fammelo sapere. Vivo seriamente di approvazione. \n\nE se vuoi supportarmi con una donazione di uno o due dollari, contattami su Telegram.";
+
+"MENU_PRIVACY_TITLE" = "Privacy";
+"MENU_PRIVACY_SUBTITLE" = "Stato online, indicatori di attività e conferme di lettura.";
+"MENU_MESSAGES_TITLE" = "Messaggi";
+"MENU_MESSAGES_SUBTITLE" = "Invio programmato e silenzioso, spoiler e opzioni per i media.";
+"MENU_DELETED_TITLE" = "Messaggi eliminati";
+"MENU_DELETED_SUBTITLE" = "Conservazione, archivio e pulizia dei messaggi eliminati.";
+"MENU_INTERFACE_TITLE" = "Interfaccia";
+"MENU_INTERFACE_SUBTITLE" = "Inserzioni e visibilità delle storie.";
+"MENU_TOOLS_TITLE" = "App e strumenti";
+"MENU_TOOLS_SUBTITLE" = "Conferma chiamate, selezione file, posizione e lingua.";
+"MENU_ABOUT_SUBTITLE" = "Sviluppatori e note su TGExtra.";
+"MENU_ACTIVITY_HEADER" = "Stato e attività";

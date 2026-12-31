@@ -199,3 +199,16 @@
 "DISCLAIMER" = "Tuyên bố miễn trừ";
 
 "AUTHOR_MESSAGE" = "Bản chỉnh sửa Telegram này chỉ dành cho mục đích cá nhân và giáo dục. Chúng tôi không liên kết với Telegram. Mọi nhãn hiệu, bao gồm tên và logo Telegram, thuộc về chủ sở hữu tương ứng. Không sử dụng để vi phạm quy tắc, hành vi mờ ám hoặc điều khoản Telegram - chúng tôi không chịu trách nhiệm nếu có vấn đề phát sinh. Tự chịu rủi ro khi sử dụng. \n \nNếu bạn thích, hãy nói gì đó. Tôi thực sự sống nhờ sự công nhận. \n \nNếu muốn hỗ trợ tôi bằng cách quyên góp, hãy liên hệ với tôi trên Telegram";
+
+"MENU_PRIVACY_TITLE" = "Quyền riêng tư";
+"MENU_PRIVACY_SUBTITLE" = "Trạng thái trực tuyến, chỉ báo hoạt động và xác nhận đã đọc.";
+"MENU_MESSAGES_TITLE" = "Tin nhắn";
+"MENU_MESSAGES_SUBTITLE" = "Hẹn giờ gửi, gửi im lặng, nội dung ẩn và tùy chọn phương tiện.";
+"MENU_DELETED_TITLE" = "Tin nhắn đã xóa";
+"MENU_DELETED_SUBTITLE" = "Lưu, xem và dọn dẹp tin nhắn đã xóa.";
+"MENU_INTERFACE_TITLE" = "Giao diện";
+"MENU_INTERFACE_SUBTITLE" = "Quảng cáo và chế độ hiển thị tin.";
+"MENU_TOOLS_TITLE" = "Ứng dụng và công cụ";
+"MENU_TOOLS_SUBTITLE" = "Xác nhận cuộc gọi, chọn tệp, vị trí và ngôn ngữ.";
+"MENU_ABOUT_SUBTITLE" = "Nhà phát triển và ghi chú về TGExtra.";
+"MENU_ACTIVITY_HEADER" = "Trạng thái và hoạt động";

@@ -199,3 +199,16 @@
 "CANCEL" = "Annuler";
 
 "AUTHOR_MESSAGE" = "Ce tweak Telegram est uniquement destiné à un usage personnel et éducatif. Nous ne sommes en aucun cas affiliés à Telegram. Toutes les marques, y compris le nom et le logo de Telegram, appartiennent à leurs propriétaires respectifs. N'utilisez pas ceci pour enfreindre les règles, faire des choses louches ou violer les conditions d'utilisation de Telegram — nous ne sommes pas responsables en cas de problème. Utilisez-le à vos risques et périls.\n\nAussi… si ça vous plaît, dites-le. Sérieusement, je vis pour la validation.\n\nEt… si vous voulez me soutenir avec un ou deux euros, contactez-moi sur Telegram.";
+
+"MENU_PRIVACY_TITLE" = "Confidentialité";
+"MENU_PRIVACY_SUBTITLE" = "Statut en ligne, indicateurs d’activité et confirmations de lecture.";
+"MENU_MESSAGES_TITLE" = "Messages";
+"MENU_MESSAGES_SUBTITLE" = "Envoi programmé ou silencieux, spoilers et options des médias.";
+"MENU_DELETED_TITLE" = "Messages supprimés";
+"MENU_DELETED_SUBTITLE" = "Conservation, archivage et nettoyage des messages supprimés.";
+"MENU_INTERFACE_TITLE" = "Interface";
+"MENU_INTERFACE_SUBTITLE" = "Publicités et affichage des stories.";
+"MENU_TOOLS_TITLE" = "App et outils";
+"MENU_TOOLS_SUBTITLE" = "Confirmation des appels, sélecteur de fichiers, localisation et langue.";
+"MENU_ABOUT_SUBTITLE" = "Développeurs et notes sur TGExtra.";
+"MENU_ACTIVITY_HEADER" = "Statut et activité";

@@ -21,7 +21,38 @@ static NSString *TGScheduleSummary(NSString *status) {
     return TGDiagnosticSummary(status, key);
 }
 
+typedef NS_ENUM(NSInteger, TGSettingsSection) {
+    GHOST_MODE, READ_RECEIPT, MISC, FILE_FIXER, FAKE_LOCATION, LANGUAGE, CREDITS,
+};
+
+typedef NS_ENUM(NSInteger, TGMenuCategory) {
+    TGMenuPrivacy, TGMenuMessages, TGMenuDeleted, TGMenuInterface, TGMenuTools, TGMenuAbout,
+};
+
+static const struct {
+    NSString *titleKey;
+    NSString *subtitleKey;
+    NSString *icon;
+} TGMenuItems[] = {
+    [TGMenuPrivacy] = {@"MENU_PRIVACY_TITLE", @"MENU_PRIVACY_SUBTITLE", @"lock.shield"},
+    [TGMenuMessages] = {@"MENU_MESSAGES_TITLE", @"MENU_MESSAGES_SUBTITLE", @"bubble.left.and.bubble.right"},
+    [TGMenuDeleted] = {@"MENU_DELETED_TITLE", @"MENU_DELETED_SUBTITLE", @"trash"},
+    [TGMenuInterface] = {@"MENU_INTERFACE_TITLE", @"MENU_INTERFACE_SUBTITLE", @"rectangle.on.rectangle"},
+    [TGMenuTools] = {@"MENU_TOOLS_TITLE", @"MENU_TOOLS_SUBTITLE", @"gearshape"},
+    [TGMenuAbout] = {@"CREDITS_SECTION_HEADER", @"MENU_ABOUT_SUBTITLE", @"info.circle"},
+};
+
+static NSArray<NSIndexPath *> *TGSettingsRows(TGSettingsSection section, NSUInteger start, NSUInteger count) {
+    NSMutableArray<NSIndexPath *> *rows = [NSMutableArray arrayWithCapacity:count];
+    for (NSUInteger row = start; row < start + count; row++) {
+        [rows addObject:[NSIndexPath indexPathForRow:row inSection:section]];
+    }
+    return rows;
+}
+
 @interface TGExtra ()
+@property (nonatomic, copy) NSString *categoryTitleKey;
+@property (nonatomic, copy) NSArray<NSArray<NSIndexPath *> *> *settingsSections;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) NSString *cacheSize;
 @property (nonatomic, strong) UIImageView *headerIconView;
@@ -33,10 +64,16 @@ static NSString *TGScheduleSummary(NSString *status) {
 @implementation TGExtra
 
 - (void)viewDidLoad {
+    [super viewDidLoad];
     [self setupTableView];
-    [self setupIconAsHeader];
     [self setupApplyButton];
-    [self setupNavigationTitleWithIcon];
+    if (self.categoryTitleKey) {
+        self.title = TGLoc(self.categoryTitleKey);
+    } else {
+        [self setupIconAsHeader];
+        [self setupNavigationTitleWithIcon];
+        self.navigationItem.backButtonDisplayMode = UINavigationItemBackButtonDisplayModeMinimal;
+    }
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(didChangeLanguage)
@@ -50,11 +87,13 @@ static NSString *TGScheduleSummary(NSString *status) {
 }
 
 - (void)didChangeLanguage {
+    if (self.categoryTitleKey) self.title = TGLoc(self.categoryTitleKey);
     [self.tableView reloadData];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    if (!self.headerIconView) return;
     NSUInteger generation = ++self.headerImageGeneration;
     self.headerIconView.image = self.fallbackHeaderImage;
     self.avatarDiagnosticLabel.text = TGLoc(@"AVATAR_LOADING");
@@ -70,13 +109,22 @@ static NSString *TGScheduleSummary(NSString *status) {
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
+    if (!self.headerIconView) return;
     ++self.headerImageGeneration;
     [TGExtraDeletedMessageCleaner cancelAccountAvatarForUI:self];
 }
 
 - (void)didChangeFakeLocation {
-    NSIndexSet *section = [NSIndexSet indexSetWithIndex:4];
-    [self.tableView reloadSections:section withRowAnimation:UITableViewRowAnimationAutomatic];
+    [self reloadSettingsSection:FAKE_LOCATION];
+}
+
+- (void)reloadSettingsSection:(TGSettingsSection)section {
+    for (NSUInteger index = 0; index < self.settingsSections.count; index++) {
+        if (self.settingsSections[index].firstObject.section == section) {
+            [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:index]
+                         withRowAnimation:UITableViewRowAnimationAutomatic];
+        }
+    }
 }
 
 - (void)setupTableView {
@@ -221,51 +269,24 @@ static NSString *TGScheduleSummary(NSString *status) {
 
 # pragma mark - UITableViewDataSource
 
-typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
-    GHOST_MODE = 0,
-    READ_RECEIPT = 1,
-    MISC = 2,
-    FILE_FIXER = 3,
-    FAKE_LOCATION = 4,
-    LANGUAGE = 5,
-	CREDITS = 6,
-};
-
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 7;
+    return self.settingsSections ? self.settingsSections.count : 1;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	switch (section) {
-		case GHOST_MODE:
-		   return 17;
-		case READ_RECEIPT:
-		   return 2;
-		case MISC:
-		   return 12;
-		case FILE_FIXER:
-		   return 2;
-		case FAKE_LOCATION:
-		   return 2;
-		case LANGUAGE:
-		   return 1;
-		case CREDITS:
-		   return 3;
-		default:
-		   return 0;
-	}
-	return 0;
+    return self.settingsSections ? self.settingsSections[section].count
+                                 : sizeof(TGMenuItems) / sizeof(TGMenuItems[0]);
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-
-	switch (section) {
+    if (self.settingsSections.count < 2) return nil;
+	switch (self.settingsSections[section].firstObject.section) {
 		case GHOST_MODE:
-		   return TGLoc(@"GHOST_MODE_SECTION_HEADER");
+		   return TGLoc(@"MENU_ACTIVITY_HEADER");
 		case READ_RECEIPT:
 		   return TGLoc(@"READ_RECEIPT_SECTION_HEADER");
 		case MISC:
-		   return TGLoc(@"MISC_SECTION_HEADER");
+		   return nil;
 		case FILE_FIXER:
 		   return TGLoc(@"FILE_FIXER_SECTION_HEADER");
 		case FAKE_LOCATION:
@@ -300,7 +321,24 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell;
+    if (!self.settingsSections) {
+        UITableViewCell *cell = [self normalCellFromTableView:tableView];
+        cell.textLabel.text = TGLoc(TGMenuItems[indexPath.row].titleKey);
+        cell.detailTextLabel.text = TGLoc(TGMenuItems[indexPath.row].subtitleKey);
+        cell.textLabel.numberOfLines = 0;
+        cell.detailTextLabel.numberOfLines = 0;
+        cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+        cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+        cell.textLabel.adjustsFontForContentSizeCategory = YES;
+        cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+        cell.imageView.image = [UIImage systemImageNamed:TGMenuItems[indexPath.row].icon];
+        cell.imageView.tintColor = UIColor.systemPinkColor;
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        return cell;
+    }
+    NSIndexPath *visibleIndexPath = indexPath;
+    indexPath = self.settingsSections[indexPath.section][indexPath.row];
+	UITableViewCell *cell = nil;
 
 	if (indexPath.section == 0) { // GHOST MOODE
 		cell = [self switchCellFromTableView:tableView];
@@ -582,7 +620,7 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 				}
 
 		        dispatch_async(dispatch_get_main_queue(), ^{
-					UITableViewCell *currentCell = [tableView cellForRowAtIndexPath:indexPath];
+					UITableViewCell *currentCell = [tableView cellForRowAtIndexPath:visibleIndexPath];
 					if (currentCell == cell) {
 						UILabel *sizeLabel = [[UILabel alloc] init];
 						sizeLabel.text = self.cacheSize;
@@ -700,8 +738,44 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 
 # pragma mark - UITableViewDelegate
 
+- (void)openMenuCategory:(TGMenuCategory)category {
+    TGExtra *submenu = [TGExtra new];
+    submenu.categoryTitleKey = TGMenuItems[category].titleKey;
+    switch (category) {
+        case TGMenuPrivacy:
+            submenu.settingsSections = @[TGSettingsRows(GHOST_MODE, 0, 17), TGSettingsRows(READ_RECEIPT, 0, 2)];
+            break;
+        case TGMenuMessages:
+            submenu.settingsSections = @[
+                TGSettingsRows(MISC, 9, 3),
+                [TGSettingsRows(MISC, 1, 1) arrayByAddingObjectsFromArray:TGSettingsRows(MISC, 5, 2)]
+            ];
+            break;
+        case TGMenuDeleted:
+            submenu.settingsSections = @[TGSettingsRows(MISC, 2, 3)];
+            [TGExtraDeletedMessageCleaner copyUIBindingFrom:self toUI:submenu];
+            break;
+        case TGMenuInterface:
+            submenu.settingsSections = @[[TGSettingsRows(MISC, 0, 1) arrayByAddingObjectsFromArray:TGSettingsRows(MISC, 8, 1)]];
+            break;
+        case TGMenuTools:
+            submenu.settingsSections = @[TGSettingsRows(MISC, 7, 1), TGSettingsRows(FILE_FIXER, 0, 2),
+                                         TGSettingsRows(FAKE_LOCATION, 0, 2), TGSettingsRows(LANGUAGE, 0, 1)];
+            break;
+        case TGMenuAbout:
+            submenu.settingsSections = @[TGSettingsRows(CREDITS, 0, 3)];
+            break;
+    }
+    [self.navigationController pushViewController:submenu animated:YES];
+}
+
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    if (!self.settingsSections) {
+        [self openMenuCategory:(TGMenuCategory)indexPath.row];
+        return;
+    }
+    indexPath = self.settingsSections[indexPath.section][indexPath.row];
 	if (indexPath.section == MISC && indexPath.row == 3) {
 		NSMutableDictionary *strings = [NSMutableDictionary dictionary];
 		NSDictionary *keys = @{@"title": @"RETAINED_ARCHIVE_TITLE", @"empty": @"RETAINED_ARCHIVE_EMPTY",
@@ -952,10 +1026,8 @@ typedef NS_ENUM(NSInteger, TABLE_VIEW_SECTIONS) {
 
 		self.cacheSize = @"Cleared";
 
-        // Reload section or row as needed
         dispatch_async(dispatch_get_main_queue(), ^{
-            NSIndexSet *section = [NSIndexSet indexSetWithIndex:FILE_FIXER];
-            [self.tableView reloadSections:section withRowAnimation:UITableViewRowAnimationAutomatic];
+            [self reloadSettingsSection:FILE_FIXER];
         });
     }];
 

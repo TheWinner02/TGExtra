@@ -209,3 +209,16 @@
 "DISCLAIMER" = "Disclaimer";
 
 "AUTHOR_MESSAGE" = "This Telegram tweak is for personal and educational use only. We are not affiliated with Telegram in any way. All trademarks, including the Telegram name and logo, belong to their respective owners. Don’t use this to break rules, be shady, or violate Telegram’s terms—we’re not responsible if things go sideways. Use at your own risk. \n \nAlso… if you like it, say something. I seriously live off validation. \n \nAlso.. If you Want to support me by donating a dollar or Two, Contact me on Telegram";
+
+"MENU_PRIVACY_TITLE" = "Privacy";
+"MENU_PRIVACY_SUBTITLE" = "Online and typing indicators, read receipts.";
+"MENU_MESSAGES_TITLE" = "Messages";
+"MENU_MESSAGES_SUBTITLE" = "Scheduled and silent sending, spoilers, and media options.";
+"MENU_DELETED_TITLE" = "Deleted messages";
+"MENU_DELETED_SUBTITLE" = "Keep deleted messages, view the archive, and clear saved copies.";
+"MENU_INTERFACE_TITLE" = "Interface";
+"MENU_INTERFACE_SUBTITLE" = "Ads and story visibility.";
+"MENU_TOOLS_TITLE" = "App and tools";
+"MENU_TOOLS_SUBTITLE" = "Call confirmation, file picker, location, and language.";
+"MENU_ABOUT_SUBTITLE" = "Developers and notes about TGExtra.";
+"MENU_ACTIVITY_HEADER" = "Status and activity";

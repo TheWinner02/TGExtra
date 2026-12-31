@@ -202,3 +202,16 @@
 "DISCLAIMER" = "Aviso legal";
 
 "AUTHOR_MESSAGE" = "Este ajuste de Telegram es solo para uso personal y educativo. No estamos afiliados con Telegram de ninguna manera. Todas las marcas registradas, incluido el nombre y logo de Telegram, pertenecen a sus respectivos propietarios. No uses esto para romper reglas, hacer cosas sospechosas o violar los términos de Telegram — no nos hacemos responsables si algo sale mal. Úsalo bajo tu propio riesgo.\n\nAdemás... si te gusta, dilo. En serio, vivo del reconocimiento.\n\nY también... si quieres apoyarme donando uno o dos dólares, contáctame por Telegram.";
+
+"MENU_PRIVACY_TITLE" = "Privacidad";
+"MENU_PRIVACY_SUBTITLE" = "Estado en línea, indicadores de actividad y confirmaciones de lectura.";
+"MENU_MESSAGES_TITLE" = "Mensajes";
+"MENU_MESSAGES_SUBTITLE" = "Envío programado y silencioso, spoilers y opciones multimedia.";
+"MENU_DELETED_TITLE" = "Mensajes eliminados";
+"MENU_DELETED_SUBTITLE" = "Conservación, archivo y limpieza de mensajes eliminados.";
+"MENU_INTERFACE_TITLE" = "Interfaz";
+"MENU_INTERFACE_SUBTITLE" = "Anuncios y visibilidad de las historias.";
+"MENU_TOOLS_TITLE" = "Aplicación y herramientas";
+"MENU_TOOLS_SUBTITLE" = "Confirmación de llamadas, selector de archivos, ubicación e idioma.";
+"MENU_ABOUT_SUBTITLE" = "Desarrolladores y notas sobre TGExtra.";
+"MENU_ACTIVITY_HEADER" = "Estado y actividad";

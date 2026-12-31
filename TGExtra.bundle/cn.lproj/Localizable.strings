@@ -201,3 +201,15 @@
 
 
 
+"MENU_PRIVACY_TITLE" = "隐私";
+"MENU_PRIVACY_SUBTITLE" = "在线状态、活动提示和已读回执。";
+"MENU_MESSAGES_TITLE" = "消息";
+"MENU_MESSAGES_SUBTITLE" = "定时和静音发送、剧透内容及媒体选项。";
+"MENU_DELETED_TITLE" = "已删除的消息";
+"MENU_DELETED_SUBTITLE" = "保留、查看和清理已删除消息。";
+"MENU_INTERFACE_TITLE" = "界面";
+"MENU_INTERFACE_SUBTITLE" = "广告和动态显示设置。";
+"MENU_TOOLS_TITLE" = "应用与工具";
+"MENU_TOOLS_SUBTITLE" = "通话确认、文件选择、位置和语言。";
+"MENU_ABOUT_SUBTITLE" = "开发者及 TGExtra 相关说明。";
+"MENU_ACTIVITY_HEADER" = "状态和活动";

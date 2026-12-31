@@ -28,6 +28,7 @@
 @interface TGExtraDeletedMessageCleaner : NSObject
 + (BOOL)registerNode:(id)node;
 + (void)bindUI:(UIViewController *)ui presenter:(UIViewController *)presenter;
++ (void)copyUIBindingFrom:(UIViewController *)source toUI:(UIViewController *)destination;
 + (void)loadAccountAvatarForUI:(UIViewController *)ui completion:(void (^)(UIImage *image, NSString *diagnostic))completion;
 + (void)cancelAccountAvatarForUI:(UIViewController *)ui;
 + (NSString *)statusForUI:(UIViewController *)ui;

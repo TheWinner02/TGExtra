@@ -199,3 +199,16 @@
 "DISCLAIMER" = "免責聲明";
 
 "AUTHOR_MESSAGE" = "本Telegram調整工具僅限於個人及教育用途。我們與Telegram無任何關聯。所有商標，包括Telegram名稱及標誌，皆屬其各自所有者所有。請勿使用本工具違反規則、進行不當行為或違反Telegram的服務條款。若因使用本工具而產生任何問題，我們概不負責，使用者須自行承擔風險。\n \n此外，若您對本工具感到滿意，歡迎提供意見或反饋，您的支持對我們至關重要。\n \n如有意透過小額捐款支持我，請透過Telegram與我聯繫。";
+
+"MENU_PRIVACY_TITLE" = "隱私";
+"MENU_PRIVACY_SUBTITLE" = "上線狀態、活動提示和已讀回條。";
+"MENU_MESSAGES_TITLE" = "訊息";
+"MENU_MESSAGES_SUBTITLE" = "排程與靜音傳送、劇透內容及媒體選項。";
+"MENU_DELETED_TITLE" = "已刪除的訊息";
+"MENU_DELETED_SUBTITLE" = "保留、查看與清除已刪除的訊息。";
+"MENU_INTERFACE_TITLE" = "介面";
+"MENU_INTERFACE_SUBTITLE" = "廣告與限時動態顯示設定。";
+"MENU_TOOLS_TITLE" = "App 與工具";
+"MENU_TOOLS_SUBTITLE" = "通話確認、檔案選擇、位置和語言。";
+"MENU_ABOUT_SUBTITLE" = "開發者及 TGExtra 相關說明。";
+"MENU_ACTIVITY_HEADER" = "狀態與活動";

@@ -199,3 +199,16 @@
 "DISCLAIMER" = "免責事項";
 
 "AUTHOR_MESSAGE" = "このTweakは個人的かつ教育目的のみで提供されており、Telegram とは一切関係がありません。Telegram の名称やロゴなどの商標はそれぞれの所有者に帰属します。違反行為や規約違反に使わないでください。何か問題が発生しても開発者は責任を負いません。すべて自己責任でご使用ください。\n \nそれと、もし気に入ったら何か感想をください。正直、評価が励みになります。\n \nまた、1～2ドル寄付してサポートしたい場合は、Telegramで連絡してください。";
+
+"MENU_PRIVACY_TITLE" = "プライバシー";
+"MENU_PRIVACY_SUBTITLE" = "オンライン状態、操作中の表示、既読通知。";
+"MENU_MESSAGES_TITLE" = "メッセージ";
+"MENU_MESSAGES_SUBTITLE" = "予約送信、通知なし送信、スポイラー、メディア設定。";
+"MENU_DELETED_TITLE" = "削除されたメッセージ";
+"MENU_DELETED_SUBTITLE" = "削除されたメッセージの保存、閲覧、消去。";
+"MENU_INTERFACE_TITLE" = "インターフェース";
+"MENU_INTERFACE_SUBTITLE" = "広告とストーリーの表示設定。";
+"MENU_TOOLS_TITLE" = "アプリとツール";
+"MENU_TOOLS_SUBTITLE" = "通話の確認、ファイル選択、位置情報、言語。";
+"MENU_ABOUT_SUBTITLE" = "開発者とTGExtraに関する情報。";
+"MENU_ACTIVITY_HEADER" = "ステータスとアクティビティ";

@@ -346,6 +346,13 @@ class TGExtraDeletedMessageCleaner: NSObject {
         }
     }
 
+    @objc(copyUIBindingFrom:toUI:)
+    static func copyUIBinding(from source: UIViewController, to destination: UIViewController) {
+        precondition(Thread.isMainThread)
+        let accountPath = objc_getAssociatedObject(source, &uiAccountKey)
+        objc_setAssociatedObject(destination, &uiAccountKey, accountPath, .OBJC_ASSOCIATION_COPY_NONATOMIC)
+    }
+
     @objc(statusForUI:)
     static func statusForUI(_ ui: UIViewController) -> String {
         guard let path = objc_getAssociatedObject(ui, &uiAccountKey) as? String else {
